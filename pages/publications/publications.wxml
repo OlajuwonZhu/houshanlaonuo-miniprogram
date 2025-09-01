@@ -1,0 +1,90 @@
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="card">
+    <text class="title">会刊阅览</text>
+    <text class="text-muted">查看和下载历年山诺会刊</text>
+  </view>
+
+  <!-- 年份筛选 -->
+  <view class="card">
+    <scroll-view class="year-scroll" scroll-x="true">
+      <view class="year-list">
+        <view class="year-item {{selectedYear === 0 ? 'active' : ''}}" 
+              bindtap="selectYear" data-year="0">
+          全部
+        </view>
+        <view class="year-item {{selectedYear === item ? 'active' : ''}}" 
+              wx:for="{{years}}" wx:key="*this"
+              bindtap="selectYear" data-year="{{item}}">
+          {{item}}年
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 会刊列表 -->
+  <view class="publications-container">
+    <view class="publication-card" wx:for="{{publications}}" wx:key="id">
+      <view class="publication-cover">
+        <image class="cover-image" 
+               src="{{item.coverImageUrl || '../../images/default-cover.png'}}" 
+               mode="aspectFill"></image>
+        <view class="download-badge">
+          <text class="download-count">{{item.downloadCount}}次下载</text>
+        </view>
+      </view>
+      
+      <view class="publication-info">
+        <text class="publication-title">{{item.title}}</text>
+        <text class="publication-desc">{{item.description}}</text>
+        
+        <view class="publication-meta">
+          <view class="meta-item">
+            <text class="meta-label">年份：</text>
+            <text class="meta-value">{{item.publishYear}}</text>
+          </view>
+          <view class="meta-item" wx:if="{{item.issueNumber}}">
+            <text class="meta-label">期号：</text>
+            <text class="meta-value">{{item.issueNumber}}</text>
+          </view>
+          <view class="meta-item">
+            <text class="meta-label">大小：</text>
+            <text class="meta-value">{{formatFileSize(item.fileSize)}}</text>
+          </view>
+        </view>
+        
+        <view class="publication-actions">
+          <button class="btn-download" bindtap="downloadPublication" data-id="{{item.id}}">
+            下载PDF
+          </button>
+          <button class="btn-preview" bindtap="previewPublication" data-url="{{item.filePath}}">
+            在线预览
+          </button>
+        </view>
+        
+        <!-- 管理按钮 -->
+        <view class="admin-actions" wx:if="{{canEdit}}">
+          <button class="btn-edit-small" bindtap="editPublication" data-id="{{item.id}}">编辑</button>
+          <button class="btn-delete-small" bindtap="deletePublication" data-id="{{item.id}}">删除</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{publications.length === 0}}">
+    <image class="empty-image" src="../../images/empty-publications.png" mode="aspectFit"></image>
+    <text class="empty-text">暂无会刊内容</text>
+    <text class="empty-desc">快来上传第一份会刊吧！</text>
+  </view>
+
+  <!-- 加载更多 -->
+  <view class="load-more" wx:if="{{hasMore && publications.length > 0}}">
+    <button class="btn-secondary" bindtap="loadMore">加载更多</button>
+  </view>
+
+  <!-- 添加按钮 -->
+  <view class="fab" bindtap="addPublication" wx:if="{{isLoggedIn}}">
+    <text class="fab-icon">+</text>
+  </view>
+</view>

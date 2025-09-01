@@ -1,0 +1,214 @@
+.year-scroll {
+  white-space: nowrap;
+}
+
+.year-list {
+  display: flex;
+  padding: 10rpx 0;
+}
+
+.year-item {
+  flex-shrink: 0;
+  padding: 15rpx 25rpx;
+  margin-right: 15rpx;
+  background: #f5f5f5;
+  border-radius: 30rpx;
+  font-size: 26rpx;
+  color: #666;
+}
+
+.year-item.active {
+  background: #FF6B6B;
+  color: white;
+}
+
+.teams-container {
+  margin-top: 20rpx;
+}
+
+.team-card {
+  background: white;
+  border-radius: 16rpx;
+  margin-bottom: 20rpx;
+  overflow: hidden;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
+}
+
+.team-header {
+  padding: 25rpx 30rpx;
+  background: linear-gradient(135deg, #4ECDC4, #44A08D);
+  color: white;
+}
+
+.team-info-header {
+  margin-bottom: 15rpx;
+}
+
+.team-year {
+  font-size: 32rpx;
+  font-weight: bold;
+  margin-bottom: 8rpx;
+}
+
+.destination {
+  font-size: 26rpx;
+  opacity: 0.9;
+}
+
+.team-stats {
+  display: flex;
+  gap: 30rpx;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-number {
+  font-size: 28rpx;
+  font-weight: bold;
+}
+
+.stat-label {
+  font-size: 20rpx;
+  opacity: 0.8;
+}
+
+.team-content {
+  padding: 30rpx;
+}
+
+.team-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 15rpx;
+  display: block;
+}
+
+.team-desc {
+  font-size: 28rpx;
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 25rpx;
+  display: block;
+}
+
+.team-info {
+  margin-bottom: 25rpx;
+}
+
+.info-item {
+  margin-bottom: 15rpx;
+}
+
+.info-label {
+  font-size: 26rpx;
+  color: #999;
+  margin-right: 10rpx;
+}
+
+.info-value {
+  font-size: 26rpx;
+  color: #333;
+  line-height: 1.5;
+}
+
+.team-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-bottom: 20rpx;
+}
+
+.team-image {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 12rpx;
+}
+
+.team-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 22rpx;
+  color: #999;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #eee;
+}
+
+.team-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 15rpx;
+  padding: 0 30rpx 20rpx;
+}
+
+.btn-edit-small {
+  background: #4ECDC4;
+  color: white;
+  border-radius: 20rpx;
+  padding: 10rpx 20rpx;
+  font-size: 22rpx;
+  border: none;
+}
+
+.btn-delete-small {
+  background: #ff4757;
+  color: white;
+  border-radius: 20rpx;
+  padding: 10rpx 20rpx;
+  font-size: 22rpx;
+  border: none;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 100rpx 0;
+}
+
+.empty-image {
+  width: 300rpx;
+  height: 300rpx;
+  margin-bottom: 30rpx;
+}
+
+.empty-text {
+  font-size: 32rpx;
+  color: #666;
+  margin-bottom: 15rpx;
+  display: block;
+}
+
+.empty-desc {
+  font-size: 26rpx;
+  color: #999;
+  display: block;
+}
+
+.load-more {
+  text-align: center;
+  margin: 40rpx 0;
+}
+
+.fab {
+  position: fixed;
+  bottom: 100rpx;
+  right: 40rpx;
+  width: 120rpx;
+  height: 120rpx;
+  background: linear-gradient(135deg, #4ECDC4, #44A08D);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 20rpx rgba(78, 205, 196, 0.4);
+  z-index: 999;
+}
+
+.fab-icon {
+  font-size: 60rpx;
+  color: white;
+  font-weight: bold;
+}

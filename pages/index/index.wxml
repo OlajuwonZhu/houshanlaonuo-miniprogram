@@ -1,0 +1,93 @@
+<view class="container">
+  <!-- 头部欢迎区域 -->
+  <view class="card">
+    <view class="flex flex-center flex-column">
+      <image class="logo" src="../../images/logo.png" mode="aspectFit"></image>
+      <text class="title">后山老诺</text>
+      <text class="subtitle">科学探险与野外生存协会</text>
+      <text class="text-muted">SENOL Alumni Platform</text>
+    </view>
+  </view>
+
+  <!-- 用户信息卡片 -->
+  <view class="card" wx:if="{{userInfo}}">
+    <view class="flex">
+      <image class="avatar" src="{{userInfo.avatar || '../../images/default-avatar.png'}}" mode="aspectFill"></image>
+      <view class="ml-20 flex-column">
+        <text class="subtitle">{{userInfo.name || '未设置姓名'}}</text>
+        <text class="text-secondary">山号：{{userInfo.mountainName || '未设置'}}</text>
+        <text class="text-muted">{{userInfo.enrollmentYear}}级 {{userInfo.className || ''}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 登录提示 -->
+  <view class="card flex flex-center flex-column" wx:else>
+    <text class="text-muted mb-20">请先登录以访问完整功能</text>
+    <button class="btn-primary" bindtap="handleLogin">微信登录</button>
+  </view>
+
+  <!-- 功能菜单 -->
+  <view class="card">
+    <text class="title">功能菜单</text>
+    
+    <view class="list-item" bindtap="navigateToPublications">
+      <view class="list-item-icon">📚</view>
+      <view class="list-item-content">
+        <view class="list-item-title">会刊阅览</view>
+        <view class="list-item-desc">查看历年会刊PDF文档</view>
+      </view>
+    </view>
+
+    <view class="list-item" bindtap="navigateToHistory">
+      <view class="list-item-icon">📖</view>
+      <view class="list-item-content">
+        <view class="list-item-title">历年大事记</view>
+        <view class="list-item-desc">1994年至今的重要事件</view>
+      </view>
+    </view>
+
+    <view class="list-item" bindtap="navigateToFreshmen">
+      <view class="list-item-icon">🎓</view>
+      <view class="list-item-content">
+        <view class="list-item-title">新生队专区</view>
+        <view class="list-item-desc">历年新生队信息</view>
+      </view>
+    </view>
+
+    <view class="list-item" bindtap="navigateToSummer">
+      <view class="list-item-icon">🏕️</view>
+      <view class="list-item-content">
+        <view class="list-item-title">暑期队专区</view>
+        <view class="list-item-desc">历年暑期队活动记录</view>
+      </view>
+    </view>
+
+    <view class="list-item" bindtap="navigateToAssociation">
+      <view class="list-item-icon">🏛️</view>
+      <view class="list-item-content">
+        <view class="list-item-title">协会信息</view>
+        <view class="list-item-desc">会旗、会徽、会歌、基金会</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 统计信息 -->
+  <view class="card">
+    <text class="title">数据统计</text>
+    <view class="flex flex-between">
+      <view class="flex-column flex-center">
+        <text class="subtitle text-primary">{{stats.memberCount || 0}}</text>
+        <text class="text-muted">注册会员</text>
+      </view>
+      <view class="flex-column flex-center">
+        <text class="subtitle text-primary">{{stats.publicationCount || 0}}</text>
+        <text class="text-muted">会刊数量</text>
+      </view>
+      <view class="flex-column flex-center">
+        <text class="subtitle text-primary">{{stats.eventCount || 0}}</text>
+        <text class="text-muted">历史事件</text>
+      </view>
+    </view>
+  </view>
+</view>

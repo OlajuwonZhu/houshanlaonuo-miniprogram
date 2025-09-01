@@ -1,0 +1,61 @@
+.profile-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 30rpx;
+}
+
+.avatar-large {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  border: 4rpx solid #2E8B57;
+  margin-right: 30rpx;
+}
+
+.profile-info {
+  flex: 1;
+}
+
+.name {
+  font-size: 36rpx;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 10rpx;
+}
+
+.mountain-name {
+  font-size: 28rpx;
+  color: #2E8B57;
+  margin-bottom: 15rpx;
+}
+
+.btn-edit {
+  background: #2E8B57;
+  color: white;
+  border-radius: 30rpx;
+  padding: 15rpx 25rpx;
+  font-size: 24rpx;
+  border: none;
+}
+
+.profile-details {
+  border-top: 1rpx solid #eee;
+  padding-top: 30rpx;
+}
+
+.detail-item {
+  margin-bottom: 25rpx;
+}
+
+.detail-label {
+  font-size: 26rpx;
+  color: #666;
+  margin-bottom: 8rpx;
+  display: block;
+}
+
+.detail-value {
+  font-size: 28rpx;
+  color: #333;
+  line-height: 1.5;
+}

@@ -1,0 +1,86 @@
+<view class="container">
+  <!-- 个人信息卡片 -->
+  <view class="card" wx:if="{{userInfo}}">
+    <view class="profile-header">
+      <image class="avatar-large" src="{{userInfo.avatar || '../../images/default-avatar.png'}}" mode="aspectFill"></image>
+      <view class="profile-info">
+        <text class="name">{{userInfo.name || '未设置姓名'}}</text>
+        <text class="mountain-name">山号：{{userInfo.mountainName || '未设置'}}</text>
+        <view class="tags">
+          <text class="tag">{{userInfo.enrollmentYear}}级</text>
+          <text class="tag" wx:if="{{userInfo.className}}">{{userInfo.className}}</text>
+        </view>
+      </view>
+      <button class="btn-edit" bindtap="editProfile">编辑</button>
+    </view>
+    
+    <view class="profile-details">
+      <view class="detail-item">
+        <text class="detail-label">当前工作</text>
+        <text class="detail-value">{{userInfo.currentJob || '未设置'}}</text>
+      </view>
+      <view class="detail-item">
+        <text class="detail-label">个人简介</text>
+        <text class="detail-value">{{userInfo.bio || '这个人很懒，什么都没写...'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 登录提示 -->
+  <view class="card flex flex-center flex-column" wx:else>
+    <text class="text-muted mb-20">请先登录查看个人信息</text>
+    <button class="btn-primary" bindtap="handleLogin">微信登录</button>
+  </view>
+
+  <!-- 我的活动 -->
+  <view class="card" wx:if="{{userInfo}}">
+    <text class="title">我的活动</text>
+    
+    <view class="list-item" bindtap="viewMyPosts">
+      <view class="list-item-icon">📝</view>
+      <view class="list-item-content">
+        <view class="list-item-title">我的发布</view>
+        <view class="list-item-desc">查看我发布的内容</view>
+      </view>
+      <text class="text-muted">{{myPostsCount}}</text>
+    </view>
+
+    <view class="list-item" bindtap="viewMyComments">
+      <view class="list-item-icon">💬</view>
+      <view class="list-item-content">
+        <view class="list-item-title">我的评论</view>
+        <view class="list-item-desc">查看我的评论记录</view>
+      </view>
+      <text class="text-muted">{{myCommentsCount}}</text>
+    </view>
+  </view>
+
+  <!-- 设置菜单 -->
+  <view class="card" wx:if="{{userInfo}}">
+    <text class="title">设置</text>
+    
+    <view class="list-item" bindtap="changePassword">
+      <view class="list-item-icon">🔒</view>
+      <view class="list-item-content">
+        <view class="list-item-title">账号安全</view>
+        <view class="list-item-desc">修改密码和安全设置</view>
+      </view>
+    </view>
+
+    <view class="list-item" bindtap="about">
+      <view class="list-item-icon">ℹ️</view>
+      <view class="list-item-content">
+        <view class="list-item-title">关于我们</view>
+        <view class="list-item-desc">版本信息和联系方式</view>
+      </view>
+    </view>
+
+    <view class="list-item" bindtap="logout">
+      <view class="list-item-icon">🚪</view>
+      <view class="list-item-content">
+        <view class="list-item-title">退出登录</view>
+        <view class="list-item-desc">安全退出当前账号</view>
+      </view>
+    </view>
+  </view>
+</view>

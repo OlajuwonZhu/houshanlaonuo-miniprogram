@@ -1,0 +1,379 @@
+<view class="container">
+  <!-- 编辑个人资料 -->
+  <view wx:if="{{editType === 'profile'}}">
+    <view class="card">
+      <text class="title">编辑个人资料</text>
+      
+      <view class="form-item">
+        <text class="form-label">姓名</text>
+        <input class="form-input" placeholder="请输入真实姓名" 
+               value="{{formData.name}}" bindinput="onInputChange" data-field="name"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">山号</text>
+        <input class="form-input" placeholder="请输入山号" 
+               value="{{formData.mountainName}}" bindinput="onInputChange" data-field="mountainName"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">入学年份</text>
+        <picker mode="selector" range="{{enrollmentYears}}" 
+                value="{{enrollmentYearIndex}}" bindchange="onYearChange">
+          <view class="picker-display">
+            {{formData.enrollmentYear ? formData.enrollmentYear + '年' : '请选择入学年份'}}
+          </view>
+        </picker>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">班级</text>
+        <input class="form-input" placeholder="如：计算机科学与技术1班" 
+               value="{{formData.className}}" bindinput="onInputChange" data-field="className"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">当前工作</text>
+        <input class="form-input" placeholder="请输入当前工作单位和职位" 
+               value="{{formData.currentJob}}" bindinput="onInputChange" data-field="currentJob"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">个人简介</text>
+        <textarea class="form-textarea" placeholder="介绍一下自己吧..." 
+                  value="{{formData.bio}}" bindinput="onInputChange" data-field="bio"></textarea>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">联系电话</text>
+        <input class="form-input" placeholder="请输入手机号码" type="number"
+               value="{{formData.phoneNumber}}" bindinput="onInputChange" data-field="phoneNumber"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">邮箱</text>
+        <input class="form-input" placeholder="请输入邮箱地址" 
+               value="{{formData.email}}" bindinput="onInputChange" data-field="email"/>
+      </view>
+      
+      <view class="form-actions">
+        <button class="btn-secondary" bindtap="goBack">取消</button>
+        <button class="btn-primary" bindtap="saveProfile">保存</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 编辑历史事件 -->
+  <view wx:elif="{{editType === 'history'}}">
+    <view class="card">
+      <text class="title">{{isEdit ? '编辑' : '添加'}}历史事件</text>
+      
+      <view class="form-item">
+        <text class="form-label">标题</text>
+        <input class="form-input" placeholder="请输入事件标题" 
+               value="{{formData.title}}" bindinput="onInputChange" data-field="title"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">事件日期</text>
+        <picker mode="date" value="{{formData.eventDate}}" bindchange="onDateChange">
+          <view class="picker-display">
+            {{formData.eventDate || '请选择事件日期'}}
+          </view>
+        </picker>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">事件类型</text>
+        <picker mode="selector" range="{{eventTypes}}" range-key="text"
+                value="{{eventTypeIndex}}" bindchange="onEventTypeChange">
+          <view class="picker-display">
+            {{eventTypes[eventTypeIndex].text || '请选择事件类型'}}
+          </view>
+        </picker>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">事件描述</text>
+        <textarea class="form-textarea" placeholder="详细描述这个历史事件..." 
+                  value="{{formData.description}}" bindinput="onInputChange" data-field="description"></textarea>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">相关图片</text>
+        <view class="image-upload">
+          <view class="image-item" wx:for="{{uploadedImages}}" wx:key="*this">
+            <image class="uploaded-image" src="{{item}}" mode="aspectFill" 
+                   bindtap="previewImage" data-url="{{item}}"></image>
+            <view class="image-delete" bindtap="deleteImage" data-index="{{index}}">×</view>
+          </view>
+          <view class="add-image" bindtap="chooseImage" wx:if="{{uploadedImages.length < 9}}">
+            <text class="add-icon">+</text>
+            <text class="add-text">添加图片</text>
+          </view>
+        </view>
+      </view>
+      
+      <view class="form-actions">
+        <button class="btn-secondary" bindtap="goBack">取消</button>
+        <button class="btn-primary" bindtap="saveEvent">保存</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 编辑新生队 -->
+  <view wx:elif="{{editType === 'freshmen'}}">
+    <view class="card">
+      <text class="title">{{isEdit ? '编辑' : '添加'}}新生队信息</text>
+      
+      <view class="form-item">
+        <text class="form-label">年份</text>
+        <picker mode="selector" range="{{teamYears}}" 
+                value="{{teamYearIndex}}" bindchange="onTeamYearChange">
+          <view class="picker-display">
+            {{formData.year ? formData.year + '年' : '请选择年份'}}
+          </view>
+        </picker>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">标题</text>
+        <input class="form-input" placeholder="请输入新生队标题" 
+               value="{{formData.title}}" bindinput="onInputChange" data-field="title"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">队长</text>
+        <input class="form-input" placeholder="请输入队长姓名" 
+               value="{{formData.teamLeader}}" bindinput="onInputChange" data-field="teamLeader"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">成员数量</text>
+        <input class="form-input" placeholder="请输入成员数量" type="number"
+               value="{{formData.memberCount}}" bindinput="onInputChange" data-field="memberCount"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">描述</text>
+        <textarea class="form-textarea" placeholder="描述新生队的基本情况..." 
+                  value="{{formData.description}}" bindinput="onInputChange" data-field="description"></textarea>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">主要活动</text>
+        <textarea class="form-textarea" placeholder="记录新生队的主要活动..." 
+                  value="{{formData.activities}}" bindinput="onInputChange" data-field="activities"></textarea>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">主要成就</text>
+        <textarea class="form-textarea" placeholder="记录新生队的主要成就..." 
+                  value="{{formData.achievements}}" bindinput="onInputChange" data-field="achievements"></textarea>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">相关图片</text>
+        <view class="image-upload">
+          <view class="image-item" wx:for="{{uploadedImages}}" wx:key="*this">
+            <image class="uploaded-image" src="{{item}}" mode="aspectFill" 
+                   bindtap="previewImage" data-url="{{item}}"></image>
+            <view class="image-delete" bindtap="deleteImage" data-index="{{index}}">×</view>
+          </view>
+          <view class="add-image" bindtap="chooseImage" wx:if="{{uploadedImages.length < 9}}">
+            <text class="add-icon">+</text>
+            <text class="add-text">添加图片</text>
+          </view>
+        </view>
+      </view>
+      
+      <view class="form-actions">
+        <button class="btn-secondary" bindtap="goBack">取消</button>
+        <button class="btn-primary" bindtap="saveFreshmenTeam">保存</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 编辑暑期队 -->
+  <view wx:elif="{{editType === 'summer'}}">
+    <view class="card">
+      <text class="title">{{isEdit ? '编辑' : '添加'}}暑期队信息</text>
+      
+      <view class="form-item">
+        <text class="form-label">年份</text>
+        <picker mode="selector" range="{{teamYears}}" 
+                value="{{teamYearIndex}}" bindchange="onTeamYearChange">
+          <view class="picker-display">
+            {{formData.year ? formData.year + '年' : '请选择年份'}}
+          </view>
+        </picker>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">标题</text>
+        <input class="form-input" placeholder="请输入暑期队标题" 
+               value="{{formData.title}}" bindinput="onInputChange" data-field="title"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">目的地</text>
+        <input class="form-input" placeholder="请输入探险目的地" 
+               value="{{formData.destination}}" bindinput="onInputChange" data-field="destination"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">队长</text>
+        <input class="form-input" placeholder="请输入队长姓名" 
+               value="{{formData.teamLeader}}" bindinput="onInputChange" data-field="teamLeader"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">成员数量</text>
+        <input class="form-input" placeholder="请输入成员数量" type="number"
+               value="{{formData.memberCount}}" bindinput="onInputChange" data-field="memberCount"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">活动天数</text>
+        <input class="form-input" placeholder="请输入活动天数" type="number"
+               value="{{formData.durationDays}}" bindinput="onInputChange" data-field="durationDays"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">描述</text>
+        <textarea class="form-textarea" placeholder="描述暑期队的基本情况..." 
+                  value="{{formData.description}}" bindinput="onInputChange" data-field="description"></textarea>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">主要活动</text>
+        <textarea class="form-textarea" placeholder="记录暑期队的主要活动..." 
+                  value="{{formData.activities}}" bindinput="onInputChange" data-field="activities"></textarea>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">主要成就</text>
+        <textarea class="form-textarea" placeholder="记录暑期队的主要成就..." 
+                  value="{{formData.achievements}}" bindinput="onInputChange" data-field="achievements"></textarea>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">相关图片</text>
+        <view class="image-upload">
+          <view class="image-item" wx:for="{{uploadedImages}}" wx:key="*this">
+            <image class="uploaded-image" src="{{item}}" mode="aspectFill" 
+                   bindtap="previewImage" data-url="{{item}}"></image>
+            <view class="image-delete" bindtap="deleteImage" data-index="{{index}}">×</view>
+          </view>
+          <view class="add-image" bindtap="chooseImage" wx:if="{{uploadedImages.length < 9}}">
+            <text class="add-icon">+</text>
+            <text class="add-text">添加图片</text>
+          </view>
+        </view>
+      </view>
+      
+      <view class="form-actions">
+        <button class="btn-secondary" bindtap="goBack">取消</button>
+        <button class="btn-primary" bindtap="saveSummerTeam">保存</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 编辑协会信息 -->
+  <view wx:elif="{{editType === 'association'}}">
+    <view class="card">
+      <text class="title">{{isEdit ? '编辑' : '添加'}}协会信息</text>
+      
+      <view class="form-item">
+        <text class="form-label">信息类型</text>
+        <picker mode="selector" range="{{infoTypes}}" range-key="text"
+                value="{{infoTypeIndex}}" bindchange="onInfoTypeChange">
+          <view class="picker-display">
+            {{infoTypes[infoTypeIndex].text || '请选择信息类型'}}
+          </view>
+        </picker>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">标题</text>
+        <input class="form-input" placeholder="请输入标题" 
+               value="{{formData.title}}" bindinput="onInputChange" data-field="title"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">内容</text>
+        <textarea class="form-textarea" placeholder="请输入详细内容..." 
+                  value="{{formData.content}}" bindinput="onInputChange" data-field="content"></textarea>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">图片</text>
+        <view class="single-image-upload">
+          <view class="image-preview" wx:if="{{formData.imageUrl}}">
+            <image class="preview-image" src="{{formData.imageUrl}}" mode="aspectFill"></image>
+            <view class="image-delete" bindtap="deleteAssociationImage">×</view>
+          </view>
+          <view class="add-image" bindtap="chooseAssociationImage" wx:else>
+            <text class="add-icon">+</text>
+            <text class="add-text">添加图片</text>
+          </view>
+        </view>
+      </view>
+      
+      <view class="form-actions">
+        <button class="btn-secondary" bindtap="goBack">取消</button>
+        <button class="btn-primary" bindtap="saveAssociationInfo">保存</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 编辑会刊 -->
+  <view wx:elif="{{editType === 'publication'}}">
+    <view class="card">
+      <text class="title">{{isEdit ? '编辑' : '添加'}}会刊</text>
+      
+      <view class="form-item">
+        <text class="form-label">会刊标题</text>
+        <input class="form-input" placeholder="请输入会刊标题" 
+               value="{{formData.title}}" bindinput="onInputChange" data-field="title"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">发布年份</text>
+        <picker mode="selector" range="{{publishYears}}" 
+                value="{{publishYearIndex}}" bindchange="onPublishYearChange">
+          <view class="picker-display">
+            {{formData.publishYear ? formData.publishYear + '年' : '请选择发布年份'}}
+          </view>
+        </picker>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">期号</text>
+        <input class="form-input" placeholder="如：第1期、春季刊等" 
+               value="{{formData.issueNumber}}" bindinput="onInputChange" data-field="issueNumber"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">描述</text>
+        <textarea class="form-textarea" placeholder="简要描述这期会刊的内容..." 
+                  value="{{formData.description}}" bindinput="onInputChange" data-field="description"></textarea>
+      </view>
+      
+      <view class="form-item" wx:if="{{!isEdit}}">
+        <text class="form-label">PDF文件</text>
+        <view class="file-upload">
+          <button class="btn-upload" bindtap="choosePDF">
+            {{selectedFile ? selectedFile.name : '选择PDF文件'}}
+          </button>
+          <text class="file-tip">支持PDF格式，最大50MB</text>
+        </view>
+      </view>
+      
+      <view class="form-actions">
+        <button class="btn-secondary" bindtap="goBack">取消</button>
+        <button class="btn-primary" bindtap="savePublication">保存</button>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,96 @@
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="card">
+    <text class="title">协会信息</text>
+    <text class="text-muted">山诺会的历史文化与传统</text>
+  </view>
+
+  <!-- 协会信息列表 -->
+  <view class="info-container">
+    <!-- 会旗 -->
+    <view class="info-card" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'FLAG'}}">
+      <view class="info-header flag-header">
+        <view class="info-icon">🏴</view>
+        <text class="info-title">会旗</text>
+        <button class="btn-edit-small" bindtap="editInfo" data-id="{{item.id}}" wx:if="{{canEdit}}">编辑</button>
+      </view>
+      <view class="info-content">
+        <image class="info-image" src="{{item.imageUrl || '../../images/default-flag.png'}}" mode="aspectFit"></image>
+        <text class="info-desc">{{item.content || '暂无介绍'}}</text>
+      </view>
+    </view>
+
+    <!-- 会徽 -->
+    <view class="info-card" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'EMBLEM'}}">
+      <view class="info-header emblem-header">
+        <view class="info-icon">🛡️</view>
+        <text class="info-title">会徽</text>
+        <button class="btn-edit-small" bindtap="editInfo" data-id="{{item.id}}" wx:if="{{canEdit}}">编辑</button>
+      </view>
+      <view class="info-content">
+        <image class="info-image" src="{{item.imageUrl || '../../images/default-emblem.png'}}" mode="aspectFit"></image>
+        <text class="info-desc">{{item.content || '暂无介绍'}}</text>
+      </view>
+    </view>
+
+    <!-- 会歌 -->
+    <view class="info-card" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'SONG'}}">
+      <view class="info-header song-header">
+        <view class="info-icon">🎵</view>
+        <text class="info-title">会歌</text>
+        <button class="btn-edit-small" bindtap="editInfo" data-id="{{item.id}}" wx:if="{{canEdit}}">编辑</button>
+      </view>
+      <view class="info-content">
+        <view class="song-content">
+          <text class="song-lyrics">{{item.content || '暂无歌词'}}</text>
+          <button class="btn-play" bindtap="playSong" data-url="{{item.fileUrl}}" wx:if="{{item.fileUrl}}">
+            播放会歌
+          </button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 山诺基金会 -->
+    <view class="info-card" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'FOUNDATION'}}">
+      <view class="info-header foundation-header">
+        <view class="info-icon">🏦</view>
+        <text class="info-title">山诺基金会</text>
+        <button class="btn-edit-small" bindtap="editInfo" data-id="{{item.id}}" wx:if="{{canEdit}}">编辑</button>
+      </view>
+      <view class="info-content">
+        <text class="info-desc">{{item.content || '暂无介绍'}}</text>
+        <image class="info-image" src="{{item.imageUrl}}" mode="aspectFit" wx:if="{{item.imageUrl}}"></image>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态提示 -->
+  <view class="empty-state" wx:if="{{associationInfo.length === 0}}">
+    <image class="empty-image" src="../../images/empty-association.png" mode="aspectFit"></image>
+    <text class="empty-text">暂无协会信息</text>
+    <text class="empty-desc">快来完善协会资料吧！</text>
+  </view>
+
+  <!-- 添加按钮 -->
+  <view class="add-info-section" wx:if="{{isLoggedIn}}">
+    <text class="section-title">添加协会信息</text>
+    <view class="add-buttons">
+      <button class="add-btn flag-btn" bindtap="addInfo" data-type="FLAG">
+        <text class="add-btn-icon">🏴</text>
+        <text class="add-btn-text">添加会旗</text>
+      </button>
+      <button class="add-btn emblem-btn" bindtap="addInfo" data-type="EMBLEM">
+        <text class="add-btn-icon">🛡️</text>
+        <text class="add-btn-text">添加会徽</text>
+      </button>
+      <button class="add-btn song-btn" bindtap="addInfo" data-type="SONG">
+        <text class="add-btn-icon">🎵</text>
+        <text class="add-btn-text">添加会歌</text>
+      </button>
+      <button class="add-btn foundation-btn" bindtap="addInfo" data-type="FOUNDATION">
+        <text class="add-btn-icon">🏦</text>
+        <text class="add-btn-text">基金会信息</text>
+      </button>
+    </view>
+  </view>
+</view>

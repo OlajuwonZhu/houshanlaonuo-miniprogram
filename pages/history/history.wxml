@@ -1,0 +1,96 @@
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="card">
+    <text class="title">历年大事记</text>
+    <text class="text-muted">记录山诺会1994年至今的重要历程</text>
+  </view>
+
+  <!-- 年份筛选 -->
+  <view class="card">
+    <scroll-view class="year-scroll" scroll-x="true">
+      <view class="year-list">
+        <view class="year-item {{selectedYear === 0 ? 'active' : ''}}" 
+              bindtap="selectYear" data-year="0">
+          全部
+        </view>
+        <view class="year-item {{selectedYear === item ? 'active' : ''}}" 
+              wx:for="{{years}}" wx:key="*this"
+              bindtap="selectYear" data-year="{{item}}">
+          {{item}}年
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 事件类型筛选 -->
+  <view class="card">
+    <view class="type-filter">
+      <view class="filter-item {{selectedType === '' ? 'active' : ''}}"
+            bindtap="selectType" data-type="">
+        全部
+      </view>
+      <view class="filter-item {{selectedType === 'ACTIVITY' ? 'active' : ''}}"
+            bindtap="selectType" data-type="ACTIVITY">
+        活动
+      </view>
+      <view class="filter-item {{selectedType === 'ACHIEVEMENT' ? 'active' : ''}}"
+            bindtap="selectType" data-type="ACHIEVEMENT">
+        成就
+      </view>
+      <view class="filter-item {{selectedType === 'MILESTONE' ? 'active' : ''}}"
+            bindtap="selectType" data-type="MILESTONE">
+        里程碑
+      </view>
+    </view>
+  </view>
+
+  <!-- 事件列表 -->
+  <view class="events-container">
+    <view class="event-card" wx:for="{{events}}" wx:key="id">
+      <view class="event-header">
+        <view class="event-date">
+          <text class="year">{{item.eventYear}}</text>
+          <text class="month-day" wx:if="{{item.eventMonth}}">{{item.eventMonth}}月</text>
+        </view>
+        <view class="event-type-badge type-{{item.eventType}}">
+          {{getEventTypeText(item.eventType)}}
+        </view>
+      </view>
+      
+      <view class="event-content">
+        <text class="event-title">{{item.title}}</text>
+        <text class="event-desc">{{item.description}}</text>
+        
+        <!-- 图片展示 -->
+        <view class="event-images" wx:if="{{item.images && item.images.length > 0}}">
+          <image class="event-image" 
+                 wx:for="{{item.images}}" wx:for-item="img" wx:key="*this"
+                 src="{{img}}" mode="aspectFill"
+                 bindtap="previewImage" data-urls="{{item.images}}" data-current="{{img}}">
+          </image>
+        </view>
+        
+        <view class="event-meta">
+          <text class="text-muted">由 {{item.createdBy.name || item.createdBy.mountainName || '匿名'}} 发布</text>
+          <text class="text-muted">{{formatTime(item.createdAt)}}</text>
+        </view>
+      </view>
+      
+      <!-- 操作按钮 -->
+      <view class="event-actions" wx:if="{{canEdit}}">
+        <button class="btn-edit-small" bindtap="editEvent" data-id="{{item.id}}">编辑</button>
+        <button class="btn-delete-small" bindtap="deleteEvent" data-id="{{item.id}}">删除</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载更多 -->
+  <view class="load-more" wx:if="{{hasMore}}">
+    <button class="btn-secondary" bindtap="loadMore">加载更多</button>
+  </view>
+
+  <!-- 添加按钮 -->
+  <view class="fab" bindtap="addEvent" wx:if="{{isLoggedIn}}">
+    <text class="fab-icon">+</text>
+  </view>
+</view>
