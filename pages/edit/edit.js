@@ -6,6 +6,9 @@ Page({
     isEdit: false,
     editId: null,
     formData: {},
+    selectedFile: null,
+    publishYears: [],
+    publishYearIndex: 0,
     uploadedImages: [],
     imageUrls: [],
     // 成员管理相关
@@ -78,6 +81,11 @@ Page({
           publishYear: new Date().getFullYear(),
           issueNumber: ''
         };
+        this.setData({
+          selectedFile: null,
+          publishYears: this.generatePublishYears(),
+          publishYearIndex: 0
+        });
         break;
       case 'freshmen':
         formData = {
@@ -140,6 +148,17 @@ Page({
           displayOrder: 1
         };
         break;
+      case 'department':
+        formData = {
+          year: new Date().getFullYear(),
+          departmentName: '',
+          description: '',
+          currentHead: '',
+          responsibilities: '',
+          achievements: '',
+          imageUrls: ''
+        };
+        break;
     }
     
     this.setData({ formData });
@@ -186,6 +205,12 @@ Page({
       case 'climbing-team':
         url = `${app.globalData.baseUrl}/climbing-team/${id}`;
         break;
+      case 'association':
+        url = `${app.globalData.baseUrl}/association/info/${id}`;
+        break;
+      case 'department':
+        url = `${app.globalData.baseUrl}/department/${id}`;
+        break;
     }
 
     if (url) {
@@ -195,22 +220,83 @@ Page({
           'Authorization': `Bearer ${app.globalData.token}`
         },
         success: (res) => {
+          console.log(`Loading ${type} data for ID ${id}:`, res);
           if (res.statusCode === 200) {
+            // 处理部门数据的字段映射
+            let formData = res.data.data;
+            if (type === 'department') {
+              formData = {
+                ...res.data.data,
+                departmentName: res.data.data.departmentName || '',
+                currentHead: res.data.data.currentHead || '',
+                responsibilities: res.data.data.responsibilities || '',
+                achievements: res.data.data.achievements || '',
+                description: res.data.data.description || '',
+                imageUrls: res.data.data.imageUrls || '',
+                year: res.data.data.year || new Date().getFullYear()
+              };
+            } else if (type === 'publication') {
+              // 处理会刊数据
+              console.log('Publication data received:', formData);
+              formData = {
+                ...res.data.data,
+                title: res.data.data.title || '',
+                description: res.data.data.description || '',
+                publishYear: res.data.data.publishYear || new Date().getFullYear(),
+                issueNumber: res.data.data.issueNumber || ''
+              };
+              console.log('Processed publication formData:', formData);
+              
+              // 设置年份选择器的索引
+              const publishYears = this.generatePublishYears();
+              const yearIndex = publishYears.findIndex(year => year === formData.publishYear);
+              console.log('Setting publication year picker:', {
+                publishYears: publishYears,
+                formDataYear: formData.publishYear,
+                yearIndex: yearIndex,
+                finalIndex: yearIndex >= 0 ? yearIndex : 0
+              });
+              this.setData({
+                publishYears: publishYears,
+                publishYearIndex: yearIndex >= 0 ? yearIndex : 0
+              });
+            }
+            
             this.setData({
-              formData: res.data.data
+              formData: formData
             });
             
-            if (type === 'history' && res.data.data.imageUrls) {
+            console.log('Final formData set in page:', this.data.formData);
+            console.log('Page data after setting:', {
+              editType: this.data.editType,
+              isEdit: this.data.isEdit,
+              formData: this.data.formData,
+              publishYears: this.data.publishYears,
+              publishYearIndex: this.data.publishYearIndex
+            });
+            
+            // 解析图片数据
+            if (['history', 'department', 'freshmen', 'summer', 'secretariat', 'climbing-team'].includes(type) && res.data.data.imageUrls) {
               try {
-                const images = JSON.parse(res.data.data.imageUrls);
-                this.setData({ uploadedImages: images });
+                let images = [];
+                if (typeof res.data.data.imageUrls === 'string') {
+                  if (res.data.data.imageUrls.includes(',')) {
+                    images = res.data.data.imageUrls.split(',').map(url => url.trim()).filter(url => url);
+                  } else {
+                    images = JSON.parse(res.data.data.imageUrls);
+                  }
+                } else {
+                  images = res.data.data.imageUrls;
+                }
+                this.setData({ uploadedImages: images || [] });
               } catch (e) {
                 console.error('解析图片URLs失败', e);
+                this.setData({ uploadedImages: [] });
               }
             }
             
-            // 解析成员数据（新生队、暑期队、秘书处、攀岩队）
-            if (['freshmen', 'summer', 'secretariat', 'climbing-team'].includes(type) && res.data.data.members) {
+            // 解析成员数据（新生队、暑期队、秘书处、攀岩队、部门）
+            if (['freshmen', 'summer', 'secretariat', 'climbing-team', 'department'].includes(type) && res.data.data.members) {
               try {
                 const members = JSON.parse(res.data.data.members);
                 this.setData({ selectedMembers: members || [] });
@@ -220,19 +306,60 @@ Page({
               }
             }
             
+            // 处理协会信息的图片URL
+            if (type === 'association' && res.data.data.imageUrl) {
+              this.setData({ uploadedImages: [res.data.data.imageUrl] });
+            }
+            
             // 解析图片URLs
             if (res.data.data.imageUrls) {
               try {
-                const images = typeof res.data.data.imageUrls === 'string' 
-                  ? JSON.parse(res.data.data.imageUrls) 
-                  : res.data.data.imageUrls;
-                this.setData({ uploadedImages: images || [] });
+                let images = [];
+                if (typeof res.data.data.imageUrls === 'string') {
+                  // 如果是逗号分隔的字符串，先按逗号分割
+                  if (res.data.data.imageUrls.includes(',')) {
+                    images = res.data.data.imageUrls.split(',').map(url => url.trim()).filter(url => url);
+                  } else {
+                    // 尝试JSON解析
+                    try {
+                      images = JSON.parse(res.data.data.imageUrls);
+                    } catch (jsonError) {
+                      // 如果不是JSON，当作单个URL处理
+                      images = [res.data.data.imageUrls];
+                    }
+                  }
+                } else if (Array.isArray(res.data.data.imageUrls)) {
+                  images = res.data.data.imageUrls;
+                }
+                
+                // 转换为完整URL
+                const fullUrls = images.map(url => {
+                  if (url && url.startsWith('/api/files/')) {
+                    return `${app.globalData.baseUrl.replace('/api', '')}${url}`;
+                  }
+                  return url;
+                }).filter(url => url && url.trim() !== '');
+                
+                this.setData({ uploadedImages: fullUrls });
               } catch (e) {
                 console.error('解析图片URLs失败', e);
                 this.setData({ uploadedImages: [] });
               }
             }
+          } else {
+            console.error(`Failed to load ${type} data:`, res);
+            wx.showToast({
+              title: `加载${type}数据失败`,
+              icon: 'error'
+            });
           }
+        },
+        fail: (err) => {
+          console.error(`加载${type}数据失败:`, err);
+          wx.showToast({
+            title: '网络请求失败',
+            icon: 'error'
+          });
         }
       });
     }
@@ -502,13 +629,78 @@ Page({
       return;
     }
 
-    wx.showModal({
-      title: '提示',
-      content: '会刊PDF文件需要通过管理后台上传，这里只保存基本信息。',
+    if (this.data.isEdit) {
+      // 编辑模式只更新基本信息
+      this.performSavePublication();
+    } else {
+      // 新增模式需要上传PDF文件
+      if (!this.data.selectedFile) {
+        wx.showToast({
+          title: '请选择PDF文件',
+          icon: 'none'
+        });
+        return;
+      }
+      this.uploadPublicationWithFile();
+    }
+  },
+
+  uploadPublicationWithFile() {
+    wx.showLoading({
+      title: '上传中...'
+    });
+
+    const formData = {
+      title: this.data.formData.title,
+      description: this.data.formData.description || '',
+      publishYear: this.data.formData.publishYear,
+      issueNumber: this.data.formData.issueNumber || ''
+    };
+
+    wx.uploadFile({
+      url: `${app.globalData.baseUrl}/publications`,
+      filePath: this.data.selectedFile.path,
+      name: 'file',
+      formData: formData,
+      header: {
+        'Authorization': `Bearer ${app.globalData.token}`
+      },
       success: (res) => {
-        if (res.confirm) {
-          this.performSavePublication();
+        console.log('Upload response:', res);
+        if (res.statusCode === 200) {
+          const responseData = JSON.parse(res.data);
+          if (responseData.code === 200) {
+            wx.showToast({
+              title: '上传成功',
+              icon: 'success'
+            });
+            // 设置刷新标志，通知会刊列表页面需要刷新
+            app.globalData.needRefreshPublications = true;
+            setTimeout(() => {
+              wx.navigateBack();
+            }, 1500);
+          } else {
+            wx.showToast({
+              title: responseData.message || '上传失败',
+              icon: 'none'
+            });
+          }
+        } else {
+          wx.showToast({
+            title: '上传失败',
+            icon: 'error'
+          });
         }
+      },
+      fail: (err) => {
+        console.error('Upload failed:', err);
+        wx.showToast({
+          title: '上传失败',
+          icon: 'error'
+        });
+      },
+      complete: () => {
+        wx.hideLoading();
       }
     });
   },
@@ -537,6 +729,10 @@ Page({
             title: '保存成功',
             icon: 'success'
           });
+          // 设置刷新标志，通知会刊列表页面需要刷新
+          if (this.data.editType === 'publication') {
+            app.globalData.needRefreshPublications = true;
+          }
           setTimeout(() => {
             wx.navigateBack();
           }, 1500);
@@ -589,6 +785,65 @@ Page({
     return true;
   },
 
+  // PDF文件选择
+  choosePDF() {
+    wx.chooseMessageFile({
+      count: 1,
+      type: 'file',
+      extension: ['pdf'],
+      success: (res) => {
+        const file = res.tempFiles[0];
+        if (file.size > 50 * 1024 * 1024) { // 50MB限制
+          wx.showToast({
+            title: '文件大小不能超过50MB',
+            icon: 'none'
+          });
+          return;
+        }
+        
+        this.setData({
+          selectedFile: {
+            name: file.name,
+            path: file.path,
+            size: file.size
+          }
+        });
+        
+        wx.showToast({
+          title: '文件选择成功',
+          icon: 'success'
+        });
+      },
+      fail: (err) => {
+        console.error('选择文件失败:', err);
+        wx.showToast({
+          title: '选择文件失败',
+          icon: 'none'
+        });
+      }
+    });
+  },
+
+  // 生成发布年份列表
+  generatePublishYears() {
+    const currentYear = new Date().getFullYear();
+    const years = [];
+    for (let year = currentYear; year >= 1994; year--) {
+      years.push(year);
+    }
+    return years;
+  },
+
+  // 发布年份选择
+  onPublishYearChange(e) {
+    const index = e.detail.value;
+    const selectedYear = this.data.publishYears[index];
+    this.setData({
+      publishYearIndex: index,
+      'formData.publishYear': selectedYear
+    });
+  },
+
   // 新增方法：团队年份选择
   onTeamYearChange(e) {
     const index = e.detail.value;
@@ -614,7 +869,7 @@ Page({
 
     const data = {
       ...this.data.formData,
-      imageUrls: this.data.uploadedImages.join(','),
+      imageUrls: JSON.stringify(this.data.uploadedImages),
       members: JSON.stringify(this.data.selectedMembers)
     };
 
@@ -651,7 +906,7 @@ Page({
 
     const data = {
       ...this.data.formData,
-      imageUrls: this.data.uploadedImages.join(','),
+      imageUrls: JSON.stringify(this.data.uploadedImages),
       members: JSON.stringify(this.data.selectedMembers)
     };
 
@@ -688,7 +943,7 @@ Page({
 
     const data = {
       ...this.data.formData,
-      imageUrls: this.data.uploadedImages.join(','),
+      imageUrls: JSON.stringify(this.data.uploadedImages),
       members: JSON.stringify(this.data.selectedMembers)
     };
 
@@ -764,34 +1019,27 @@ Page({
 
     wx.showLoading({ title: '保存中...' });
 
-    const request = this.data.isEdit 
-      ? wx.request({
-          url: `${app.globalData.baseUrl}/association/info/${this.data.editId}`,
-          method: 'PUT',
-          header: { 'Authorization': `Bearer ${app.globalData.token}` },
-          data: data
-        })
-      : wx.request({
-          url: `${app.globalData.baseUrl}/association/info`,
-          method: 'POST',
-          header: { 'Authorization': `Bearer ${app.globalData.token}` },
-          data: data
-        });
-
-    request.success = (res) => {
-      wx.hideLoading();
-      if (res.data.code === 200) {
-        wx.showToast({ title: '保存成功', icon: 'success' });
-        setTimeout(() => wx.navigateBack(), 1500);
-      } else {
-        wx.showToast({ title: res.data.message || '保存失败', icon: 'none' });
+    wx.request({
+      url: this.data.isEdit 
+        ? `${app.globalData.baseUrl}/association/info/${this.data.editId}`
+        : `${app.globalData.baseUrl}/association/info`,
+      method: this.data.isEdit ? 'PUT' : 'POST',
+      header: { 'Authorization': `Bearer ${app.globalData.token}`, 'content-type': 'application/json' },
+      data: data,
+      success: (res) => {
+        wx.hideLoading();
+        if (res.statusCode === 200 && res.data.code === 200) {
+          wx.showToast({ title: '保存成功', icon: 'success' });
+          setTimeout(() => wx.navigateBack(), 1500);
+        } else {
+          wx.showToast({ title: res.data.message || '保存失败', icon: 'none' });
+        }
+      },
+      fail: () => {
+        wx.hideLoading();
+        wx.showToast({ title: '网络错误', icon: 'none' });
       }
-    };
-
-    request.fail = () => {
-      wx.hideLoading();
-      wx.showToast({ title: '网络错误', icon: 'none' });
-    };
+    });
   },
 
   // 新增方法：选择协会信息图片
@@ -856,9 +1104,26 @@ Page({
     });
   },
 
+  // 部门成员搜索输入
+  onSearchInput(e) {
+    this.setData({
+      searchKeyword: e.detail.value
+    });
+  },
+
+  // 年份选择器变化
+  onYearPickerChange(e) {
+    const yearIndex = parseInt(e.detail.value);
+    const selectedYear = this.data.years[yearIndex];
+    this.setData({
+      yearIndex: yearIndex,
+      'formData.year': selectedYear
+    });
+  },
+
   // 搜索成员
   async searchMembers() {
-    const keyword = this.data.memberSearchKeyword.trim();
+    const keyword = (this.data.memberSearchKeyword || this.data.searchKeyword || '').trim();
     if (!keyword) {
       wx.showToast({
         title: '请输入搜索关键词',
@@ -1091,6 +1356,82 @@ Page({
     return true;
   },
 
+  // 验证部门表单
+  validateDepartmentForm() {
+    const { year, departmentName, description, currentHead } = this.data.formData;
+    
+    console.log('Validating form:', { year, departmentName, description, currentHead });
+    
+    if (!year || year <= 0) {
+      console.log('Year validation failed:', year);
+      wx.showToast({ title: '请选择年份', icon: 'none' });
+      return false;
+    }
+    
+    if (!departmentName || !departmentName.trim()) {
+      console.log('Department name validation failed:', departmentName);
+      wx.showToast({ title: '请输入部门名称', icon: 'none' });
+      return false;
+    }
+    
+    if (!description || !description.trim()) {
+      console.log('Description validation failed:', description);
+      wx.showToast({ title: '请输入部门介绍', icon: 'none' });
+      return false;
+    }
+    
+    if (!currentHead || !currentHead.trim()) {
+      console.log('Current head validation failed:', currentHead);
+      wx.showToast({ title: '请输入部长姓名', icon: 'none' });
+      return false;
+    }
+    
+    console.log('Validation passed');
+    return true;
+  },
+
+  // 保存部门信息
+  saveDepartment() {
+    console.log('saveDepartment called');
+    console.log('formData:', this.data.formData);
+    
+    if (!this.validateDepartmentForm()) {
+      console.log('Validation failed');
+      return;
+    }
+
+    const data = {
+      ...this.data.formData,
+      imageUrls: JSON.stringify(this.data.uploadedImages || []),
+      members: JSON.stringify(this.data.selectedMembers || [])
+    };
+    
+    console.log('Sending data:', data);
+
+    wx.showLoading({ title: '保存中...' });
+
+    wx.request({
+      url: this.data.isEdit 
+        ? `${app.globalData.baseUrl}/department/${this.data.editId}`
+        : `${app.globalData.baseUrl}/department`,
+      method: this.data.isEdit ? 'PUT' : 'POST',
+      header: { 'Authorization': `Bearer ${app.globalData.token}`, 'content-type': 'application/json' },
+      data: data,
+      success: (res) => {
+        wx.hideLoading();
+        if (res.statusCode === 200 && res.data.code === 200) {
+          wx.showToast({ title: '保存成功', icon: 'success' });
+          setTimeout(() => wx.navigateBack(), 1500);
+        } else {
+          wx.showToast({ title: res.data.message || '保存失败', icon: 'none' });
+        }
+      },
+      fail: () => {
+        wx.hideLoading();
+        wx.showToast({ title: '网络错误', icon: 'none' });
+      }
+    });
+  },
 
   // 新增方法：保存攀岩队信息
   saveClimbingTeam() {
@@ -1098,7 +1439,7 @@ Page({
 
     const data = {
       ...this.data.formData,
-      imageUrls: this.data.uploadedImages.join(','),
+      imageUrls: JSON.stringify(this.data.uploadedImages),
       members: JSON.stringify(this.data.selectedMembers)
     };
 

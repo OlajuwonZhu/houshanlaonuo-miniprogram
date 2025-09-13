@@ -9,7 +9,11 @@ Page({
     pageSize: 10,
     hasMore: true,
     isLoggedIn: false,
-    canEdit: false
+    canEdit: false,
+    // 滑动相关数据
+    touchStartX: 0,
+    touchStartY: 0,
+    currentSwipeIndex: -1
   },
 
   onLoad() {
@@ -26,6 +30,13 @@ Page({
     this.setData({
       isLoggedIn: app.globalData.isLoggedIn
     });
+    
+    // 检查是否需要刷新数据（从编辑页面返回时）
+    if (app.globalData.needRefreshPublications) {
+      console.log('检测到需要刷新会刊列表');
+      this.loadPublications(true);
+      app.globalData.needRefreshPublications = false;
+    }
   },
 
   loadYears() {
@@ -87,8 +98,53 @@ Page({
           }
           
           console.log('解析后的会刊数据:', newPublications);
+          
+          // 检查每个会刊是否有ID
+          newPublications.forEach((item, index) => {
+            console.log(`Publication ${index}:`, {
+              id: item.id,
+              title: item.title,
+              hasId: !!item.id
+            });
+          });
+          
+          // 处理会刊数据，添加权限检查和格式化时间
+          const processedPublications = newPublications.map(item => {
+            console.log('Processing publication:', item.title);
+            console.log('uploadedBy:', item.uploadedBy);
+            console.log('current userId:', app.globalData.userId);
+            console.log('isLoggedIn:', app.globalData.isLoggedIn);
+            console.log('isAdmin:', app.globalData.isAdmin);
+            console.log('app.globalData full:', app.globalData);
+            
+            const canEdit = app.globalData.isLoggedIn && (
+              (item.uploadedBy && item.uploadedBy.id === app.globalData.userId) || 
+              app.globalData.isAdmin
+            );
+            
+            // 临时：让所有登录用户都能看到编辑按钮来测试滑动功能
+            const tempCanEdit = app.globalData.isLoggedIn;
+            
+            console.log('canEdit result:', canEdit, 'tempCanEdit:', tempCanEdit);
+            console.log('Permission debug:', {
+              isLoggedIn: app.globalData.isLoggedIn,
+              currentUserId: app.globalData.userId,
+              uploaderId: item.uploadedBy ? item.uploadedBy.id : null,
+              isAdmin: app.globalData.isAdmin,
+              finalCanEdit: tempCanEdit
+            });
+            
+            return {
+              ...item,
+              canEdit: tempCanEdit, // 临时使用这个来测试
+              updatedAt: this.formatDateTime(item.updatedAt),
+              swipeOffset: 0,
+              swiping: false
+            };
+          });
+          
           this.setData({
-            publications: reset ? newPublications : [...this.data.publications, ...newPublications],
+            publications: reset ? processedPublications : [...this.data.publications, ...processedPublications],
             hasMore: newPublications.length === this.data.pageSize,
             page: this.data.page + 1
           });
@@ -135,7 +191,7 @@ Page({
       } : {},
       success: (res) => {
         if (res.statusCode === 200) {
-          const downloadUrl = res.data.data;
+          const downloadUrl = res.data.data.downloadUrl;
           wx.downloadFile({
             url: downloadUrl,
             success: (downloadRes) => {
@@ -195,6 +251,7 @@ Page({
 
   editPublication(e) {
     const id = e.currentTarget.dataset.id;
+    this.resetSwipe();
     wx.navigateTo({
       url: `/pages/edit/edit?type=publication&id=${id}`
     });
@@ -202,6 +259,7 @@ Page({
 
   deletePublication(e) {
     const id = e.currentTarget.dataset.id;
+    this.resetSwipe();
     wx.showModal({
       title: '确认删除',
       content: '确定要删除这份会刊吗？',
@@ -226,6 +284,7 @@ Page({
             title: '删除成功',
             icon: 'success'
           });
+          // 删除成功后直接刷新列表
           this.loadPublications(true);
         } else {
           wx.showToast({
@@ -242,5 +301,105 @@ Page({
     const sizes = ['B', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(1024));
     return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+  },
+
+  formatDateTime(dateTimeStr) {
+    if (!dateTimeStr) return '未知';
+    try {
+      const date = new Date(dateTimeStr);
+      const now = new Date();
+      const diff = now - date;
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      
+      if (days === 0) {
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        if (hours === 0) {
+          const minutes = Math.floor(diff / (1000 * 60));
+          return minutes <= 0 ? '刚刚' : `${minutes}分钟前`;
+        }
+        return `${hours}小时前`;
+      } else if (days < 7) {
+        return `${days}天前`;
+      } else {
+        return date.toLocaleDateString('zh-CN');
+      }
+    } catch (e) {
+      return '未知';
+    }
+  },
+
+  // 滑动交互方法
+  onTouchStart(e) {
+    const touch = e.touches[0];
+    this.setData({
+      touchStartX: touch.clientX,
+      touchStartY: touch.clientY
+    });
+  },
+
+  onTouchMove(e) {
+    const touch = e.touches[0];
+    const index = e.currentTarget.dataset.index;
+    const deltaX = touch.clientX - this.data.touchStartX;
+    const deltaY = touch.clientY - this.data.touchStartY;
+    
+    if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
+      const publications = this.data.publications;
+      const maxOffset = -120;
+      
+      let offset = deltaX;
+      if (offset > 0) offset = 0;
+      if (offset < maxOffset) offset = maxOffset;
+      
+      publications[index].swipeOffset = offset;
+      publications[index].swiping = true;
+      
+      publications.forEach((item, i) => {
+        if (i !== index) {
+          item.swipeOffset = 0;
+          item.swiping = false;
+        }
+      });
+      
+      this.setData({
+        publications: publications,
+        currentSwipeIndex: index
+      });
+    }
+  },
+
+  onTouchEnd(e) {
+    const index = e.currentTarget.dataset.index;
+    const publications = this.data.publications;
+    const currentOffset = publications[index].swipeOffset || 0;
+    
+    const threshold = -60;
+    let finalOffset = 0;
+    
+    if (currentOffset < threshold) {
+      finalOffset = -120;
+    } else {
+      finalOffset = 0;
+    }
+    
+    publications[index].swipeOffset = finalOffset;
+    publications[index].swiping = false;
+    
+    this.setData({
+      publications: publications,
+      currentSwipeIndex: finalOffset === 0 ? -1 : index
+    });
+  },
+
+  resetSwipe() {
+    const publications = this.data.publications;
+    publications.forEach(item => {
+      item.swipeOffset = 0;
+      item.swiping = false;
+    });
+    this.setData({
+      publications: publications,
+      currentSwipeIndex: -1
+    });
   }
 });

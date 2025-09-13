@@ -28,6 +28,8 @@ Page({
     this.setData({
       isLoggedIn: app.globalData.isLoggedIn
     });
+    // 重新加载数据以确保列表是最新的
+    this.loadTeams(true);
   },
 
   loadYears() {
@@ -75,6 +77,11 @@ Page({
             console.log(`处理第${index + 1}个团队:`, team.title);
             team.images = this.parseImages(team.imageUrls);
             team.members = this.parseMembers(team.members);
+            
+            // 格式化更新时间
+            if (team.updatedAt) {
+              team.updatedAt = this.formatDateTime(team.updatedAt);
+            }
             
             // 检查当前用户是否可以编辑此团队
             const currentUserId = app.globalData.userInfo?.id;
@@ -243,12 +250,27 @@ Page({
   },
 
   previewImage(e) {
-    const urls = e.currentTarget.dataset.urls;
-    const current = e.currentTarget.dataset.current;
+    const { urls, current } = e.currentTarget.dataset;
     wx.previewImage({
       urls: urls,
       current: current
     });
+  },
+
+  formatDateTime(dateString) {
+    if (!dateString) return '';
+    
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+    
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
   },
 
   formatTime(timeStr) {

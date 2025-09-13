@@ -31,6 +31,8 @@ Page({
       isLoggedIn: app.globalData.isLoggedIn,
       userInfo: app.globalData.userInfo
     });
+    // 重新加载数据以确保列表是最新的
+    this.loadEvents(true);
   },
 
   loadYears() {
@@ -73,6 +75,11 @@ Page({
           // 解析每个事件的图片数据和权限
           const processedEvents = newEvents.map(event => {
             const processedEvent = { ...event };
+            
+            // 格式化更新时间
+            if (event.updatedAt) {
+              processedEvent.updatedAt = this.formatDateTime(event.updatedAt);
+            }
             
             // 解析imageUrls JSON字符串
             if (event.imageUrls) {
@@ -314,5 +321,22 @@ Page({
   formatTime(timeStr) {
     const date = new Date(timeStr);
     return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
-  }
+  },
+
+  // 格式化日期时间为 yyyy-MM-dd HH:mm:ss 格式
+  formatDateTime(dateString) {
+    if (!dateString) return '';
+    
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+    
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  },
 });

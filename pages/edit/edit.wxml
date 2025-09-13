@@ -657,4 +657,101 @@
       </view>
     </view>
   </view>
+
+  <!-- 编辑部门 -->
+  <view wx:if="{{editType === 'department'}}">
+    <view class="card">
+      <text class="title">{{isEdit ? '编辑' : '添加'}}部门信息</text>
+      
+      <view class="form-item">
+        <text class="form-label">年份</text>
+        <picker mode="selector" range="{{years}}" value="{{yearIndex}}" bindchange="onYearPickerChange">
+          <view class="picker-display">
+            {{formData.year ? formData.year + '年' : '请选择年份'}}
+          </view>
+        </picker>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">部门名称</text>
+        <input class="form-input" placeholder="如：宣传部" 
+               value="{{formData.departmentName}}" bindinput="onInputChange" data-field="departmentName"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">部门介绍</text>
+        <textarea class="form-textarea" placeholder="请输入部门介绍" 
+                  value="{{formData.description}}" bindinput="onInputChange" data-field="description"></textarea>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">部长</text>
+        <input class="form-input" placeholder="请输入部长姓名" 
+               value="{{formData.currentHead}}" bindinput="onInputChange" data-field="currentHead"/>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">主要职责</text>
+        <textarea class="form-textarea" placeholder="请输入主要职责" 
+                  value="{{formData.responsibilities}}" bindinput="onInputChange" data-field="responsibilities"></textarea>
+      </view>
+      
+      <view class="form-item">
+        <text class="form-label">主要成就</text>
+        <textarea class="form-textarea" placeholder="请输入主要成就" 
+                  value="{{formData.achievements}}" bindinput="onInputChange" data-field="achievements"></textarea>
+      </view>
+      
+      <!-- 图片上传 -->
+      <view class="form-item">
+        <text class="form-label">相关图片</text>
+        <view class="image-upload">
+          <view class="image-item" wx:for="{{uploadedImages}}" wx:key="*this">
+            <image class="uploaded-image" src="{{item}}" mode="aspectFill" 
+                   bindtap="previewImage" data-url="{{item}}"></image>
+            <view class="image-delete" bindtap="deleteImage" data-index="{{index}}">×</view>
+          </view>
+          <view class="add-image" bindtap="chooseImage" wx:if="{{uploadedImages.length < 9}}">
+            <text class="add-icon">+</text>
+            <text class="add-text">添加图片</text>
+          </view>
+        </view>
+      </view>
+      
+      <!-- 成员管理 -->
+      <view class="form-item">
+        <text class="form-label">部门成员</text>
+        
+        <!-- 搜索框 -->
+        <view class="member-search">
+          <input class="search-input" placeholder="输入姓名或山号搜索成员" 
+                 value="{{searchKeyword}}" bindinput="onSearchInput"/>
+          <button class="search-btn" bindtap="searchMembers">搜索</button>
+        </view>
+        
+        <!-- 搜索结果 -->
+        <view class="search-results" wx:if="{{searchResults.length > 0}}">
+          <text class="search-title">搜索结果：</text>
+          <view class="member-item" wx:for="{{searchResults}}" wx:key="id">
+            <text class="member-info">{{item.mountainName}}-{{item.name}}-{{item.enrollmentYear}}级</text>
+            <button class="add-member-btn" bindtap="addMember" data-user="{{item}}">添加</button>
+          </view>
+        </view>
+        
+        <!-- 已选成员 -->
+        <view class="selected-members" wx:if="{{selectedMembers.length > 0}}">
+          <text class="selected-title">已选成员（{{selectedMembers.length}}人）：</text>
+          <view class="member-item" wx:for="{{selectedMembers}}" wx:key="id">
+            <text class="member-info" bindtap="goToProfile" data-user-id="{{item.id}}">{{item.mountainName}}-{{item.name}}-{{item.enrollmentYear}}级</text>
+            <button class="remove-member-btn" bindtap="removeMember" data-index="{{index}}">移除</button>
+          </view>
+        </view>
+      </view>
+      
+      <view class="form-actions">
+        <button class="btn-secondary" bindtap="goBack">取消</button>
+        <button class="btn-primary" bindtap="saveDepartment">保存</button>
+      </view>
+    </view>
+  </view>
 </view>

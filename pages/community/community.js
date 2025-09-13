@@ -209,19 +209,8 @@ Page({
         // 尝试多种URL格式以解决真机调试问题
         let fullUrl;
         
-        // 检查是否在真机环境
-        try {
-          const systemInfo = wx.getSystemInfoSync();
-          if (systemInfo.platform === 'devtools') {
-            // 开发者工具环境
-            fullUrl = `${app.globalData.baseUrl.replace('/api', '')}${url}`;
-          } else {
-            // 真机环境，使用域名
-            fullUrl = `https://houshanlaonuo.cloud${url}`;
-          }
-        } catch (e) {
-          fullUrl = `${app.globalData.baseUrl.replace('/api', '')}${url}`;
-        }
+        // 统一使用app.globalData.baseUrl，去掉/api后缀
+        fullUrl = `${app.globalData.baseUrl.replace('/api', '')}${url}`;
         
         console.log('转换URL:', url, '->', fullUrl);
         return fullUrl;

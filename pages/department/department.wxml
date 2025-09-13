@@ -1,104 +1,126 @@
 <!--pages/department/department.wxml-->
 <view class="container">
   <!-- 页面标题 -->
-  <view class="page-header">
-    <text class="page-title">部门介绍</text>
-    <text class="page-subtitle">了解协会各部门职能与成员</text>
+  <view class="card">
+    <text class="title">部门介绍</text>
+    <text class="text-muted">记录历年部门的组织架构与成员信息</text>
   </view>
 
-  <!-- 加载状态 -->
-  <view class="loading" wx:if="{{loading}}">
-    <text>加载中...</text>
-  </view>
-
-  <!-- 部门详情页面 -->
-  <view class="department-detail" wx:if="{{selectedDepartment && !loading}}">
-    <view class="detail-header">
-      <view class="back-button" bindtap="backToList">
-        <text class="back-icon">←</text>
-        <text class="back-text">返回</text>
-      </view>
-    </view>
-
-    <view class="detail-card">
-      <view class="card-header">
-        <text class="department-name">{{selectedDepartment.departmentName}}</text>
-      </view>
-      
-      <view class="card-content">
-        <!-- 现任部长 -->
-        <view class="info-section" wx:if="{{selectedDepartment.currentHead}}">
-          <text class="section-title">现任部长</text>
-          <text class="section-content">{{selectedDepartment.currentHead}}</text>
+  <!-- 年份筛选 -->
+  <view class="card">
+    <scroll-view class="year-scroll" scroll-x="true">
+      <view class="year-list">
+        <view class="year-item {{selectedYear === 0 ? 'active' : ''}}" 
+              bindtap="selectYear" data-year="0">
+          全部
         </view>
-
-        <!-- 部门描述 -->
-        <view class="info-section" wx:if="{{selectedDepartment.description}}">
-          <text class="section-title">部门简介</text>
-          <text class="section-content">{{selectedDepartment.description}}</text>
-        </view>
-
-        <!-- 主要职责 -->
-        <view class="info-section" wx:if="{{selectedDepartment.responsibilities}}">
-          <text class="section-title">主要职责</text>
-          <text class="section-content">{{selectedDepartment.responsibilities}}</text>
-        </view>
-
-        <!-- 联系方式 -->
-        <view class="info-section" wx:if="{{selectedDepartment.contactInfo}}">
-          <text class="section-title">联系方式</text>
-          <text class="section-content">{{selectedDepartment.contactInfo}}</text>
-        </view>
-
-        <!-- 主要成就 -->
-        <view class="info-section" wx:if="{{selectedDepartment.achievements}}">
-          <text class="section-title">主要成就</text>
-          <text class="section-content">{{selectedDepartment.achievements}}</text>
-        </view>
-
-        <!-- 图片展示 -->
-        <view class="image-section" wx:if="{{selectedDepartment.imageUrls}}">
-          <text class="section-title">相关图片</text>
-          <view class="image-grid">
-            <image 
-              wx:for="{{JSON.parse(selectedDepartment.imageUrls || '[]')}}" 
-              wx:key="index"
-              src="{{item}}" 
-              class="department-image"
-              mode="aspectFill"
-              bindtap="previewImage"
-              data-url="{{item}}"
-            />
-          </view>
+        <view class="year-item {{selectedYear === item ? 'active' : ''}}" 
+              wx:for="{{years}}" wx:key="*this"
+              bindtap="selectYear" data-year="{{item}}">
+          {{item}}年
         </view>
       </view>
-    </view>
+    </scroll-view>
   </view>
 
   <!-- 部门列表 -->
-  <view class="department-list" wx:if="{{!selectedDepartment && !loading}}">
-    <view class="department-grid">
-      <view class="department-item" 
-            wx:for="{{departments}}" 
-            wx:key="id"
-            bindtap="viewDepartmentDetail"
-            data-department="{{item}}">
-        <view class="item-icon">
-          <text class="icon-text">{{item.departmentName.substring(0, 2)}}</text>
+  <view class="teams-container" bindtap="resetSwipe">
+    <view class="team-item" wx:for="{{departments}}" wx:key="id">
+      <!-- 滑动容器 -->
+      <view class="swipe-container" 
+            style="transform: translateX({{item.swipeOffset || 0}}rpx); transition: transform {{item.swiping ? '0s' : '0.3s'}} ease;"
+            bindtouchstart="onTouchStart" 
+            bindtouchmove="onTouchMove" 
+            bindtouchend="onTouchEnd"
+            data-index="{{index}}">
+        
+        <!-- 部门卡片主体 -->
+        <view class="team-card">
+          <view class="team-header">
+            <view class="team-year">{{item.year}}年{{item.name}}</view>
+            <view class="member-count">{{item.memberCount}}人</view>
+          </view>
+          
+          <view class="team-content">
+            <text class="team-title">{{item.year}}年{{item.departmentName || '部门'}}</text>
+            <text class="team-leader" wx:if="{{item.currentHead}}">部长：{{item.currentHead}}</text>
+            <text class="team-desc">{{item.description || '无描述'}}</text>
+            
+            <!-- 基本信息 -->
+            <view class="team-info">
+              
+              <!-- 成员列表 -->
+              <view class="info-item" wx:if="{{item.parsedMembers && item.parsedMembers.length > 0}}">
+                <text class="info-label">成员列表：</text>
+                <view class="members-list">
+                  <view class="member-item" wx:for="{{item.parsedMembers}}" wx:for-item="member" wx:key="id"
+                        bindtap="goToProfile" data-user-id="{{member.id}}">
+                    <image class="member-avatar" src="{{member.avatarUrl || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+                    <text class="member-name">{{member.mountainName || member.name}}</text>
+                  </view>
+                </view>
+              </view>
+              
+              <!-- 如果没有成员数据 -->
+              <view class="info-item" wx:if="{{!item.parsedMembers || item.parsedMembers.length === 0}}">
+                <text class="info-label">成员：</text>
+                <text class="info-value">暂无成员信息</text>
+              </view>
+              
+              <view class="info-item" wx:if="{{item.responsibilities}}">
+                <text class="info-label">主要职责：</text>
+                <text class="info-value">{{item.responsibilities}}</text>
+              </view>
+              
+              <view class="info-item" wx:if="{{item.achievements}}">
+                <text class="info-label">主要成就：</text>
+                <text class="info-value">{{item.achievements}}</text>
+              </view>
+            </view>
+            
+            <!-- 图片展示 -->
+            <view class="team-images" wx:if="{{item.parsedImages && item.parsedImages.length > 0}}">
+              <image class="team-image" 
+                     wx:for="{{item.parsedImages}}" wx:for-item="img" wx:key="*this"
+                     src="{{img}}" mode="aspectFill"
+                     bindtap="previewImage" data-url="{{img}}" data-images="{{item.parsedImages}}">
+              </image>
+            </view>
+            
+            <view class="team-meta">
+              <text class="text-muted">由 {{item.publisherName || '匿名'}} 发布</text>
+              <text class="text-muted">更新时间: {{item.formattedTime || '未知'}}</text>
+            </view>
+          </view>
         </view>
-        <view class="item-content">
-          <text class="item-name">{{item.departmentName}}</text>
-          <text class="item-head" wx:if="{{item.currentHead}}">部长：{{item.currentHead}}</text>
-          <text class="item-description" wx:if="{{item.description}}">
-            {{item.description}}
-          </text>
-        </view>
+      </view>
+      
+      <!-- 右滑显示的操作按钮 -->
+      <view class="swipe-actions" wx:if="{{item.canEdit}}">
+        <button class="action-btn edit-btn" bindtap="editDepartment" data-id="{{item.id}}" data-index="{{index}}">
+          编辑
+        </button>
+        <button class="action-btn delete-btn" bindtap="deleteDepartment" data-id="{{item.id}}" data-index="{{index}}">
+          删除
+        </button>
       </view>
     </view>
   </view>
 
   <!-- 空状态 -->
-  <view class="empty-state" wx:if="{{!loading && departments.length === 0}}">
-    <text class="empty-text">暂无部门数据</text>
+  <view class="empty-state" wx:if="{{departments.length === 0}}">
+    <image class="empty-image" src="../../images/empty-teams.png" mode="aspectFit"></image>
+    <text class="empty-text">暂无部门信息</text>
+    <text class="empty-desc">快来记录第一个部门吧！</text>
+  </view>
+
+  <!-- 加载更多 -->
+  <view class="load-more" wx:if="{{hasMore && departments.length > 0}}">
+    <button class="btn-secondary" bindtap="loadDepartments">加载更多</button>
+  </view>
+
+  <!-- 添加按钮 -->
+  <view class="fab" bindtap="addDepartment">
+    <text class="fab-icon">+</text>
   </view>
 </view>

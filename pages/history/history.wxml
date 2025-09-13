@@ -82,7 +82,7 @@
             
             <view class="event-meta">
               <text class="text-muted">由 {{item.createdBy.name || item.createdBy.mountainName || '匿名'}} 发布</text>
-              <text class="text-muted">{{formatTime(item.createdAt)}}</text>
+              <text class="text-muted">更新时间: {{item.updatedAt || '未知'}}</text>
             </view>
           </view>
         </view>

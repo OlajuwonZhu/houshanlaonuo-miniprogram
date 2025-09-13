@@ -115,17 +115,29 @@ Page({
   },
 
   loadStats() {
+    console.log('Loading stats from:', `${app.globalData.baseUrl}/stats/overview`);
     wx.request({
       url: `${app.globalData.baseUrl}/stats/overview`,
       header: app.globalData.token ? {
         'Authorization': `Bearer ${app.globalData.token}`
       } : {},
       success: (res) => {
+        console.log('Stats response:', res);
         if (res.statusCode === 200) {
+          console.log('Stats data:', res.data);
+          // 检查响应数据格式
+          let statsData = res.data;
+          if (res.data.data) {
+            statsData = res.data.data;
+          }
+          console.log('Final stats data:', statsData);
           this.setData({
-            stats: res.data
+            stats: statsData
           });
         }
+      },
+      fail: (error) => {
+        console.error('Failed to load stats:', error);
       }
     });
   },

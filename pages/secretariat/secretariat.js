@@ -75,7 +75,13 @@ Page({
           
           // 解析图片URLs和成员信息
           newSecretariats.forEach(secretariat => {
+            secretariat.images = this.parseImages(secretariat.imageUrls);
             secretariat.members = this.parseMembers(secretariat.members);
+            
+            // 格式化更新时间
+            if (secretariat.updatedAt) {
+              secretariat.updatedAt = this.formatDateTime(secretariat.updatedAt);
+            }
             
             // 检查当前用户是否可以编辑此秘书处
             const currentUserId = app.globalData.userInfo?.id;
@@ -123,6 +129,23 @@ Page({
     return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
   },
 
+  // 格式化日期时间为 yyyy-MM-dd HH:mm:ss 格式
+  formatDateTime(dateString) {
+    if (!dateString) return '';
+    
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+    
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  },
+
   // 解析图片URLs
   parseImages(imageUrls) {
     console.log('原始图片数据:', imageUrls, '类型:', typeof imageUrls);
@@ -131,25 +154,47 @@ Page({
       return [];
     }
     
-    // 如果已经是数组，直接返回
+    // 如果已经是数组，直接处理URL转换
     if (Array.isArray(imageUrls)) {
       console.log('图片数据已是数组:', imageUrls);
-      return imageUrls;
+      return this.convertToFullUrls(imageUrls);
     }
     
-    // 如果是字符串，尝试解析JSON
+    // 如果是字符串，先尝试解析JSON
     if (typeof imageUrls === 'string' && imageUrls.trim() !== '') {
       try {
         const parsed = JSON.parse(imageUrls);
         console.log('解析后的图片数据:', parsed);
-        return Array.isArray(parsed) ? parsed : [];
+        return Array.isArray(parsed) ? this.convertToFullUrls(parsed) : [];
       } catch (e) {
-        console.error('解析图片信息失败:', e, '原始数据:', imageUrls);
-        return [];
+        // JSON解析失败，检查是否是逗号分隔的字符串
+        if (imageUrls.includes(',')) {
+          console.log('检测到逗号分隔的URL字符串:', imageUrls);
+          const urls = imageUrls.split(',').map(url => url.trim()).filter(url => url);
+          return this.convertToFullUrls(urls);
+        } else {
+          console.log('JSON解析失败，尝试作为单个URL处理:', imageUrls);
+          return this.convertToFullUrls([imageUrls]);
+        }
       }
     }
     
     return [];
+  },
+
+  // 转换相对URL为完整URL
+  convertToFullUrls(urls) {
+    console.log('转换前的URLs:', urls);
+    const convertedUrls = urls.map(url => {
+      if (url && url.startsWith('/api/files/')) {
+        const fullUrl = `${app.globalData.baseUrl.replace('/api', '')}${url}`;
+        console.log('转换URL:', url, '->', fullUrl);
+        return fullUrl;
+      }
+      return url;
+    }).filter(url => url && url.trim() !== '');
+    console.log('转换后的URLs:', convertedUrls);
+    return convertedUrls;
   },
 
   // 解析成员信息

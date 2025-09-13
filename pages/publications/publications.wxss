@@ -26,10 +26,21 @@
   margin-top: 20rpx;
 }
 
+.publication-item {
+  position: relative;
+  margin-bottom: 20rpx;
+  overflow: hidden;
+  border-radius: 16rpx;
+}
+
+.swipe-container {
+  position: relative;
+  z-index: 2;
+}
+
 .publication-card {
   background: white;
   border-radius: 16rpx;
-  margin-bottom: 20rpx;
   overflow: hidden;
   box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
   display: flex;
@@ -127,28 +138,50 @@
   font-size: 26rpx;
 }
 
-.admin-actions {
+/* 上传者和时间信息 */
+.publication-footer {
+  margin-top: 15rpx;
+  padding-top: 15rpx;
+  border-top: 1rpx solid #f0f0f0;
+}
+
+.publication-footer .text-muted {
+  font-size: 22rpx;
+  color: #999;
+  display: block;
+  margin-bottom: 5rpx;
+}
+
+/* 滑动操作按钮 */
+.swipe-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 120rpx;
   display: flex;
-  justify-content: flex-end;
-  gap: 15rpx;
+  flex-direction: column;
+  z-index: 1;
 }
 
-.btn-edit-small {
+.action-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 24rpx;
+  font-weight: bold;
+  border: none;
+  border-radius: 0;
+}
+
+.edit-btn {
   background: #2E8B57;
-  color: white;
-  border-radius: 20rpx;
-  padding: 10rpx 20rpx;
-  font-size: 22rpx;
-  border: none;
 }
 
-.btn-delete-small {
+.delete-btn {
   background: #ff4757;
-  color: white;
-  border-radius: 20rpx;
-  padding: 10rpx 20rpx;
-  font-size: 22rpx;
-  border: none;
 }
 
 .empty-state {

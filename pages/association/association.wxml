@@ -6,60 +6,148 @@
   </view>
 
   <!-- 协会信息列表 -->
-  <view class="info-container">
+  <view class="info-container" bindtap="resetSwipe">
     <!-- 会旗 -->
-    <view class="info-card" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'FLAG'}}">
-      <view class="info-header flag-header">
-        <view class="info-icon">🏴</view>
-        <text class="info-title">会旗</text>
-        <button class="btn-edit-small" bindtap="editInfo" data-id="{{item.id}}" wx:if="{{canEdit}}">编辑</button>
+    <view class="info-item" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'FLAG'}}">
+      <view class="swipe-container" 
+            style="transform: translateX({{item.swipeOffset || 0}}rpx); transition: transform {{item.swiping ? '0s' : '0.3s'}} ease;"
+            bindtouchstart="onTouchStart" 
+            bindtouchmove="onTouchMove" 
+            bindtouchend="onTouchEnd"
+            data-index="{{index}}">
+        <view class="info-card">
+          <view class="info-header flag-header">
+            <view class="info-icon">🏴</view>
+            <text class="info-title">会旗</text>
+          </view>
+          <view class="info-content">
+            <image class="info-image" src="{{item.imageUrl || '../../images/default-flag.png'}}" mode="aspectFit"></image>
+            <text class="info-desc">{{item.content || '暂无介绍'}}</text>
+            <view class="info-meta">
+              <text class="text-muted">由 {{item.updatedBy.name || item.updatedBy.mountainName || '匿名'}} 发布</text>
+              <text class="text-muted">更新时间: {{item.updatedAt || '未知'}}</text>
+            </view>
+          </view>
+        </view>
       </view>
-      <view class="info-content">
-        <image class="info-image" src="{{item.imageUrl || '../../images/default-flag.png'}}" mode="aspectFit"></image>
-        <text class="info-desc">{{item.content || '暂无介绍'}}</text>
+      
+      <!-- 右滑显示的操作按钮 -->
+      <view class="swipe-actions" wx:if="{{item.canEdit}}">
+        <button class="action-btn edit-btn" bindtap="editInfo" data-id="{{item.id}}" data-index="{{index}}">
+          编辑
+        </button>
+        <button class="action-btn delete-btn" bindtap="deleteInfo" data-id="{{item.id}}" data-index="{{index}}">
+          删除
+        </button>
       </view>
     </view>
 
     <!-- 会徽 -->
-    <view class="info-card" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'EMBLEM'}}">
-      <view class="info-header emblem-header">
-        <view class="info-icon">🛡️</view>
-        <text class="info-title">会徽</text>
-        <button class="btn-edit-small" bindtap="editInfo" data-id="{{item.id}}" wx:if="{{canEdit}}">编辑</button>
+    <view class="info-item" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'EMBLEM'}}">
+      <view class="swipe-container" 
+            style="transform: translateX({{item.swipeOffset || 0}}rpx); transition: transform {{item.swiping ? '0s' : '0.3s'}} ease;"
+            bindtouchstart="onTouchStart" 
+            bindtouchmove="onTouchMove" 
+            bindtouchend="onTouchEnd"
+            data-index="{{index}}">
+        <view class="info-card">
+          <view class="info-header emblem-header">
+            <view class="info-icon">🛡️</view>
+            <text class="info-title">会徽</text>
+          </view>
+          <view class="info-content">
+            <image class="info-image" src="{{item.imageUrl || '../../images/default-emblem.png'}}" mode="aspectFit"></image>
+            <text class="info-desc">{{item.content || '暂无介绍'}}</text>
+            <view class="info-meta">
+              <text class="text-muted">由 {{item.updatedBy.name || item.updatedBy.mountainName || '匿名'}} 发布</text>
+              <text class="text-muted">更新时间: {{item.updatedAt || '未知'}}</text>
+            </view>
+          </view>
+        </view>
       </view>
-      <view class="info-content">
-        <image class="info-image" src="{{item.imageUrl || '../../images/default-emblem.png'}}" mode="aspectFit"></image>
-        <text class="info-desc">{{item.content || '暂无介绍'}}</text>
+      
+      <!-- 右滑显示的操作按钮 -->
+      <view class="swipe-actions" wx:if="{{item.canEdit}}">
+        <button class="action-btn edit-btn" bindtap="editInfo" data-id="{{item.id}}" data-index="{{index}}">
+          编辑
+        </button>
+        <button class="action-btn delete-btn" bindtap="deleteInfo" data-id="{{item.id}}" data-index="{{index}}">
+          删除
+        </button>
       </view>
     </view>
 
     <!-- 会歌 -->
-    <view class="info-card" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'SONG'}}">
-      <view class="info-header song-header">
-        <view class="info-icon">🎵</view>
-        <text class="info-title">会歌</text>
-        <button class="btn-edit-small" bindtap="editInfo" data-id="{{item.id}}" wx:if="{{canEdit}}">编辑</button>
-      </view>
-      <view class="info-content">
-        <view class="song-content">
-          <text class="song-lyrics">{{item.content || '暂无歌词'}}</text>
-          <button class="btn-play" bindtap="playSong" data-url="{{item.fileUrl}}" wx:if="{{item.fileUrl}}">
-            播放会歌
-          </button>
+    <view class="info-item" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'SONG'}}">
+      <view class="swipe-container" 
+            style="transform: translateX({{item.swipeOffset || 0}}rpx); transition: transform {{item.swiping ? '0s' : '0.3s'}} ease;"
+            bindtouchstart="onTouchStart" 
+            bindtouchmove="onTouchMove" 
+            bindtouchend="onTouchEnd"
+            data-index="{{index}}">
+        <view class="info-card">
+          <view class="info-header song-header">
+            <view class="info-icon">🎵</view>
+            <text class="info-title">会歌</text>
+          </view>
+          <view class="info-content">
+            <view class="song-content">
+              <text class="song-lyrics">{{item.content || '暂无歌词'}}</text>
+              <button class="btn-play" bindtap="playSong" data-url="{{item.fileUrl}}" wx:if="{{item.fileUrl}}">
+                播放会歌
+              </button>
+            </view>
+            <view class="info-meta">
+              <text class="text-muted">由 {{item.updatedBy.name || item.updatedBy.mountainName || '匿名'}} 发布</text>
+              <text class="text-muted">更新时间: {{item.updatedAt || '未知'}}</text>
+            </view>
+          </view>
         </view>
+      </view>
+      
+      <!-- 右滑显示的操作按钮 -->
+      <view class="swipe-actions" wx:if="{{item.canEdit}}">
+        <button class="action-btn edit-btn" bindtap="editInfo" data-id="{{item.id}}" data-index="{{index}}">
+          编辑
+        </button>
+        <button class="action-btn delete-btn" bindtap="deleteInfo" data-id="{{item.id}}" data-index="{{index}}">
+          删除
+        </button>
       </view>
     </view>
 
     <!-- 山诺基金会 -->
-    <view class="info-card" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'FOUNDATION'}}">
-      <view class="info-header foundation-header">
-        <view class="info-icon">🏦</view>
-        <text class="info-title">山诺基金会</text>
-        <button class="btn-edit-small" bindtap="editInfo" data-id="{{item.id}}" wx:if="{{canEdit}}">编辑</button>
+    <view class="info-item" wx:for="{{associationInfo}}" wx:key="id" wx:if="{{item.infoType === 'FOUNDATION'}}">
+      <view class="swipe-container" 
+            style="transform: translateX({{item.swipeOffset || 0}}rpx); transition: transform {{item.swiping ? '0s' : '0.3s'}} ease;"
+            bindtouchstart="onTouchStart" 
+            bindtouchmove="onTouchMove" 
+            bindtouchend="onTouchEnd"
+            data-index="{{index}}">
+        <view class="info-card">
+          <view class="info-header foundation-header">
+            <view class="info-icon">🏦</view>
+            <text class="info-title">山诺基金会</text>
+          </view>
+          <view class="info-content">
+            <text class="info-desc">{{item.content || '暂无介绍'}}</text>
+            <image class="info-image" src="{{item.imageUrl}}" mode="aspectFit" wx:if="{{item.imageUrl}}"></image>
+            <view class="info-meta">
+              <text class="text-muted">由 {{item.updatedBy.name || item.updatedBy.mountainName || '匿名'}} 发布</text>
+              <text class="text-muted">更新时间: {{item.updatedAt || '未知'}}</text>
+            </view>
+          </view>
+        </view>
       </view>
-      <view class="info-content">
-        <text class="info-desc">{{item.content || '暂无介绍'}}</text>
-        <image class="info-image" src="{{item.imageUrl}}" mode="aspectFit" wx:if="{{item.imageUrl}}"></image>
+      
+      <!-- 右滑显示的操作按钮 -->
+      <view class="swipe-actions" wx:if="{{item.canEdit}}">
+        <button class="action-btn edit-btn" bindtap="editInfo" data-id="{{item.id}}" data-index="{{index}}">
+          编辑
+        </button>
+        <button class="action-btn delete-btn" bindtap="deleteInfo" data-id="{{item.id}}" data-index="{{index}}">
+          删除
+        </button>
       </view>
     </view>
   </view>

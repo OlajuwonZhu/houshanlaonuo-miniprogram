@@ -74,6 +74,11 @@ Page({
             team.images = this.parseImages(team.imageUrls);
             team.members = this.parseMembers(team.members);
             
+            // 格式化更新时间
+            if (team.updatedAt) {
+              team.updatedAt = this.formatDateTime(team.updatedAt);
+            }
+            
             // 检查当前用户是否可以编辑此团队
             const currentUserId = app.globalData.userInfo?.id;
             const createdById = team.createdBy?.id || team.createdById;
@@ -249,6 +254,23 @@ Page({
     return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
   },
 
+  // 格式化日期时间为 yyyy-MM-dd HH:mm:ss 格式
+  formatDateTime(dateString) {
+    if (!dateString) return '';
+    
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+    
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  },
+
   // 解析图片URLs
   parseImages(imageUrls) {
     console.log('原始图片数据:', imageUrls, '类型:', typeof imageUrls);
@@ -270,9 +292,15 @@ Page({
         console.log('解析后的图片数据:', parsed);
         return Array.isArray(parsed) ? this.convertToFullUrls(parsed) : [];
       } catch (e) {
-        // JSON解析失败，可能是单个URL字符串
-        console.log('JSON解析失败，尝试作为单个URL处理:', imageUrls);
-        return this.convertToFullUrls([imageUrls]);
+        // JSON解析失败，检查是否是逗号分隔的字符串
+        if (imageUrls.includes(',')) {
+          console.log('检测到逗号分隔的URL字符串:', imageUrls);
+          const urls = imageUrls.split(',').map(url => url.trim()).filter(url => url);
+          return this.convertToFullUrls(urls);
+        } else {
+          console.log('JSON解析失败，尝试作为单个URL处理:', imageUrls);
+          return this.convertToFullUrls([imageUrls]);
+        }
       }
     }
     

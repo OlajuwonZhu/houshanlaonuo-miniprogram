@@ -23,50 +23,72 @@
   </view>
 
   <!-- 会刊列表 -->
-  <view class="publications-container">
-    <view class="publication-card" wx:for="{{publications}}" wx:key="id">
-      <view class="publication-cover">
-        <image class="cover-image" 
-               src="{{item.coverImageUrl || '../../images/default-cover.png'}}" 
-               mode="aspectFill"></image>
-        <view class="download-badge">
-          <text class="download-count">{{item.downloadCount}}次下载</text>
+  <view class="publications-container" bindtap="resetSwipe">
+    <view class="publication-item" wx:for="{{publications}}" wx:key="id">
+      <!-- 滑动容器 -->
+      <view class="swipe-container" 
+            style="transform: translateX({{item.swipeOffset || 0}}rpx); transition: transform {{item.swiping ? '0s' : '0.3s'}} ease;"
+            bindtouchstart="onTouchStart" 
+            bindtouchmove="onTouchMove" 
+            bindtouchend="onTouchEnd"
+            data-index="{{index}}">
+        
+        <!-- 会刊卡片主体 -->
+        <view class="publication-card">
+          <view class="publication-cover">
+            <image class="cover-image" 
+                   src="{{item.coverImageUrl || '../../images/default-cover.png'}}" 
+                   mode="aspectFill"></image>
+            <view class="download-badge">
+              <text class="download-count">{{item.downloadCount}}次下载</text>
+            </view>
+          </view>
+          
+          <view class="publication-info">
+            <text class="publication-title">{{item.title}}</text>
+            <text class="publication-desc">{{item.description}}</text>
+            
+            <view class="publication-meta">
+              <view class="meta-item">
+                <text class="meta-label">年份：</text>
+                <text class="meta-value">{{item.publishYear}}</text>
+              </view>
+              <view class="meta-item" wx:if="{{item.issueNumber}}">
+                <text class="meta-label">期号：</text>
+                <text class="meta-value">{{item.issueNumber}}</text>
+              </view>
+              <view class="meta-item">
+                <text class="meta-label">大小：</text>
+                <text class="meta-value">{{formatFileSize(item.fileSize)}}</text>
+              </view>
+            </view>
+            
+            <view class="publication-actions">
+              <button class="btn-download" bindtap="downloadPublication" data-id="{{item.id}}">
+                下载PDF
+              </button>
+              <button class="btn-preview" bindtap="previewPublication" data-url="{{item.filePath}}">
+                在线预览
+              </button>
+            </view>
+            
+            <!-- 上传者和时间信息 -->
+            <view class="publication-footer">
+              <text class="text-muted">由 {{item.uploadedBy.name || item.uploadedBy.mountainName || '匿名'}} 上传</text>
+              <text class="text-muted">更新时间: {{item.updatedAt || '未知'}}</text>
+            </view>
+          </view>
         </view>
       </view>
       
-      <view class="publication-info">
-        <text class="publication-title">{{item.title}}</text>
-        <text class="publication-desc">{{item.description}}</text>
-        
-        <view class="publication-meta">
-          <view class="meta-item">
-            <text class="meta-label">年份：</text>
-            <text class="meta-value">{{item.publishYear}}</text>
-          </view>
-          <view class="meta-item" wx:if="{{item.issueNumber}}">
-            <text class="meta-label">期号：</text>
-            <text class="meta-value">{{item.issueNumber}}</text>
-          </view>
-          <view class="meta-item">
-            <text class="meta-label">大小：</text>
-            <text class="meta-value">{{formatFileSize(item.fileSize)}}</text>
-          </view>
-        </view>
-        
-        <view class="publication-actions">
-          <button class="btn-download" bindtap="downloadPublication" data-id="{{item.id}}">
-            下载PDF
-          </button>
-          <button class="btn-preview" bindtap="previewPublication" data-url="{{item.filePath}}">
-            在线预览
-          </button>
-        </view>
-        
-        <!-- 管理按钮 -->
-        <view class="admin-actions" wx:if="{{canEdit}}">
-          <button class="btn-edit-small" bindtap="editPublication" data-id="{{item.id}}">编辑</button>
-          <button class="btn-delete-small" bindtap="deletePublication" data-id="{{item.id}}">删除</button>
-        </view>
+      <!-- 右滑显示的操作按钮 -->
+      <view class="swipe-actions" wx:if="{{item.canEdit}}">
+        <button class="action-btn edit-btn" bindtap="editPublication" data-id="{{item.id}}" data-index="{{index}}">
+          编辑
+        </button>
+        <button class="action-btn delete-btn" bindtap="deletePublication" data-id="{{item.id}}" data-index="{{index}}">
+          删除
+        </button>
       </view>
     </view>
   </view>
