@@ -1,27 +1,158 @@
 const app = getApp();
+const api = require('../../utils/api.js');
 
 Page({
   data: {
     userInfo: null,
     myPostsCount: 0,
-    myCommentsCount: 0
+    myCommentsCount: 0,
+    isLoggedIn: false,
+    isProfileComplete: false,
+    viewingUserId: null, // 正在查看的用户ID
+    isViewingOther: false // 是否在查看其他用户
   },
 
-  onLoad() {
-    this.loadUserInfo();
+  onLoad(options) {
+    // 检查是否传入了userId参数
+    if (options.userId) {
+      this.setData({
+        viewingUserId: options.userId,
+        isViewingOther: true
+      });
+      this.loadOtherUserInfo(options.userId);
+    } else {
+      this.checkLoginStatus();
+    }
   },
 
   onShow() {
-    this.loadUserInfo();
+    this.checkLoginStatus();
   },
 
-  loadUserInfo() {
-    if (app.globalData.userInfo) {
-      this.setData({
-        userInfo: app.globalData.userInfo
+  async checkLoginStatus() {
+    const token = wx.getStorageSync('token');
+    if (token) {
+      app.globalData.token = token;
+      this.setData({ isLoggedIn: true });
+      await this.loadUserInfo();
+      // 在用户信息加载完成后再检查完整性
+      setTimeout(() => {
+        this.checkProfileComplete();
+      }, 100);
+    } else {
+      this.setData({ 
+        isLoggedIn: false,
+        userInfo: null,
+        isProfileComplete: false
       });
-      this.loadUserStats();
     }
+  },
+
+  async loadUserInfo() {
+    try {
+      const response = await new Promise((resolve, reject) => {
+        wx.request({
+          url: `${app.globalData.baseUrl}/user/info`,
+          method: 'GET',
+          header: {
+            'Authorization': `Bearer ${app.globalData.token}`,
+            'content-type': 'application/json'
+          },
+          success: (res) => {
+            if (res.statusCode === 200) {
+              resolve(res.data);
+            } else {
+              reject(res);
+            }
+          },
+          fail: reject
+        });
+      });
+      
+      if (response.code === 200) {
+        this.setData({
+          userInfo: response.data
+        });
+        app.globalData.userInfo = response.data;
+        this.loadUserStats();
+      }
+    } catch (error) {
+      console.error('加载用户信息失败:', error);
+    }
+  },
+
+  async checkProfileComplete() {
+    try {
+      const response = await new Promise((resolve, reject) => {
+        wx.request({
+          url: `${app.globalData.baseUrl}/user/profile/complete`,
+          method: 'GET',
+          header: {
+            'Authorization': `Bearer ${app.globalData.token}`,
+            'content-type': 'application/json'
+          },
+          success: (res) => {
+            if (res.statusCode === 200) {
+              resolve(res.data);
+            } else {
+              reject(res);
+            }
+          },
+          fail: reject
+        });
+      });
+      
+      if (response.code === 200) {
+        this.setData({
+          isProfileComplete: response.data
+        });
+      }
+    } catch (error) {
+      console.error('检查用户信息完整性失败:', error);
+      // 如果接口调用失败，根据当前用户信息判断
+      if (this.data.userInfo) {
+        const isComplete = this.data.userInfo.name && 
+                          this.data.userInfo.mountainName && 
+                          this.data.userInfo.enrollmentYear;
+        this.setData({
+          isProfileComplete: isComplete
+        });
+      }
+    }
+  },
+
+  // 加载其他用户信息
+  loadOtherUserInfo(userId) {
+    wx.request({
+      url: `${app.globalData.baseUrl}/user/${userId}`,
+      header: {
+        'Authorization': `Bearer ${app.globalData.token}`
+      },
+      success: (res) => {
+        if (res.statusCode === 200 && res.data.code === 200) {
+          const userInfo = res.data.data;
+          // 处理头像URL
+          if (userInfo.avatarUrl && !userInfo.avatarUrl.startsWith('http')) {
+            userInfo.avatarUrl = `${app.globalData.baseUrl.replace('/api', '')}${userInfo.avatarUrl}`;
+          }
+          this.setData({
+            userInfo: userInfo
+          });
+        } else {
+          wx.showToast({
+            title: '用户信息加载失败',
+            icon: 'none'
+          });
+        }
+      },
+      fail: (error) => {
+        console.error('加载其他用户信息失败:', error);
+        wx.showToast({
+          title: '网络错误',
+          icon: 'none'
+        });
+      }
+    });
   },
 
   loadUserStats() {
@@ -31,12 +162,15 @@ Page({
         'Authorization': `Bearer ${app.globalData.token}`
       },
       success: (res) => {
-        if (res.statusCode === 200) {
+        if (res.statusCode === 200 && res.data.code === 200) {
           this.setData({
-            myPostsCount: res.data.postsCount || 0,
-            myCommentsCount: res.data.commentsCount || 0
+            myPostsCount: res.data.data.postCount || 0,
+            myCommentsCount: res.data.data.commentCount || 0
           });
         }
+      },
+      fail: (error) => {
+        console.error('加载用户统计失败:', error);
       }
     });
   },
@@ -47,39 +181,112 @@ Page({
     });
 
     try {
-      await app.login();
-      this.setData({
-        userInfo: app.globalData.userInfo
+      // 获取微信登录code
+      const loginRes = await new Promise((resolve, reject) => {
+        wx.login({
+          success: resolve,
+          fail: reject
+        });
       });
-      wx.showToast({
-        title: '登录成功',
-        icon: 'success'
+      
+      // 发送到后端进行登录
+      const response = await new Promise((resolve, reject) => {
+        wx.request({
+          url: `${app.globalData.baseUrl}/auth/login`,
+          method: 'POST',
+          data: {
+            code: loginRes.code || 'test' // 开发环境使用test
+          },
+          header: {
+            'content-type': 'application/json'
+          },
+          success: (res) => {
+            if (res.statusCode === 200) {
+              resolve(res.data);
+            } else {
+              reject(new Error(`请求失败: ${res.statusCode}`));
+            }
+          },
+          fail: reject
+        });
       });
+
+      if (response.code === 200) {
+        // 保存token到本地存储和全局数据
+        wx.setStorageSync('token', response.data.token);
+        app.globalData.token = response.data.token;
+        app.globalData.userInfo = response.data.userInfo;
+        
+        this.setData({
+          userInfo: response.data.userInfo,
+          isLoggedIn: true,
+          isProfileComplete: !response.data.isNewUser
+        });
+
+        wx.showToast({
+          title: '登录成功',
+          icon: 'success'
+        });
+
+        // 如果是新用户，引导完善信息
+        if (response.data.isNewUser) {
+          wx.showModal({
+            title: '欢迎加入',
+            content: '请完善您的个人信息，以便更好地使用应用功能',
+            confirmText: '去完善',
+            cancelText: '稍后',
+            success: (res) => {
+              if (res.confirm) {
+                this.editProfile();
+              }
+            }
+          });
+        }
+      } else {
+        throw new Error(response.message || '登录失败');
+      }
     } catch (error) {
+      console.error('登录失败:', error);
       wx.showToast({
-        title: '登录失败',
-        icon: 'error'
+        title: error.message || '登录失败',
+        icon: 'none'
       });
     } finally {
       wx.hideLoading();
     }
   },
 
+  completeProfile() {
+    this.editProfile();
+  },
+
   editProfile() {
+    if (!this.data.isLoggedIn) {
+      wx.showToast({
+        title: '请先登录',
+        icon: 'none'
+      });
+      return;
+    }
+    
     wx.navigateTo({
-      url: '/pages/edit/edit?type=profile'
+      url: '/pages/profile-edit/profile-edit'
     });
+  },
+
+  completeProfile() {
+    this.editProfile();
   },
 
   viewMyPosts() {
     wx.navigateTo({
-      url: '/pages/edit/edit?type=myposts'
+      url: '/pages/my-posts/my-posts'
     });
   },
 
   viewMyComments() {
     wx.navigateTo({
-      url: '/pages/edit/edit?type=mycomments'
+      url: '/pages/my-comments/my-comments'
     });
   },
 
@@ -105,12 +312,17 @@ Page({
       content: '确定要退出登录吗？',
       success: (res) => {
         if (res.confirm) {
-          app.logout();
+          // 清除本地存储
+          wx.removeStorageSync('token');
+          
           this.setData({
             userInfo: null,
             myPostsCount: 0,
-            myCommentsCount: 0
+            myCommentsCount: 0,
+            isLoggedIn: false,
+            isProfileComplete: false
           });
+          
           wx.showToast({
             title: '已退出登录',
             icon: 'success'

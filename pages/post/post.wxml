@@ -1,0 +1,110 @@
+<!-- 发布帖子模式 -->
+<view class="post-container" wx:if="{{mode === 'publish'}}">
+  <!-- 顶部导航 -->
+  <view class="nav-bar">
+    <view class="nav-title">发布动态</view>
+    <view class="publish-btn {{content.length > 0 ? 'active' : ''}}" bindtap="publishPost">
+      <text wx:if="{{!publishing}}">发布</text>
+      <text wx:else>发布中...</text>
+    </view>
+  </view>
+
+  <!-- 内容输入区 -->
+  <view class="content-section">
+    <textarea 
+      class="content-input" 
+      placeholder="分享你的精彩时刻..."
+      value="{{content}}"
+      bindinput="onContentInput"
+      maxlength="500"
+      auto-height
+      show-confirm-bar="{{false}}">
+    </textarea>
+    <view class="char-count">{{content.length}}/500</view>
+  </view>
+
+  <!-- 图片选择区 -->
+  <view class="images-section">
+    <view class="images-grid">
+      <view class="image-item" wx:for="{{images}}" wx:key="*this" wx:for-index="index">
+        <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-url="{{item}}"></image>
+        <view class="delete-btn" bindtap="deleteImage" data-index="{{index}}">×</view>
+      </view>
+      <view class="add-image-btn" wx:if="{{images.length < maxImages}}" bindtap="chooseImages">
+        <text class="add-icon">+</text>
+        <text class="add-text">添加图片</text>
+      </view>
+    </view>
+    <view class="image-tip">最多可添加{{maxImages}}张图片</view>
+  </view>
+</view>
+
+<!-- 查看评论模式 -->
+<view class="comment-container" wx:if="{{mode === 'comment'}}">
+  <!-- 帖子详情 -->
+  <view class="post-detail" wx:if="{{post}}">
+    <view class="post-header">
+      <image class="avatar" src="{{post.user.avatarUrl || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+      <view class="user-info">
+        <text class="nickname">{{post.user.nickname || post.user.mountainName || '匿名用户'}}</text>
+        <text class="time">{{post.timeAgo}}</text>
+      </view>
+    </view>
+    
+    <view class="post-content">
+      <text class="content-text">{{post.content}}</text>
+    </view>
+
+    <view class="images-grid" wx:if="{{post.images && post.images.length > 0}}">
+      <view class="image-item" wx:for="{{post.images}}" wx:for-item="imageUrl" wx:key="*this">
+        <image src="{{imageUrl}}" mode="aspectFill" bindtap="previewImage" data-url="{{imageUrl}}" data-urls="{{post.images}}"></image>
+      </view>
+    </view>
+
+    <view class="post-stats">
+      <text class="stat-item">❤️ {{post.likeCount || 0}}</text>
+      <text class="stat-item">💬 {{post.commentCount || 0}}</text>
+    </view>
+  </view>
+
+  <!-- 评论列表 -->
+  <view class="comments-section">
+    <view class="comments-title">评论 ({{post.commentCount || 0}})</view>
+    
+    <view class="comment-item" wx:for="{{comments}}" wx:key="id">
+      <image class="comment-avatar" src="{{item.user.avatarUrl || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+      <view class="comment-content">
+        <view class="comment-header">
+          <text class="comment-nickname">{{item.user.nickname || item.user.mountainName || '匿名用户'}}</text>
+          <text class="comment-time">{{item.timeAgo}}</text>
+        </view>
+        <text class="comment-text">{{item.content}}</text>
+      </view>
+    </view>
+
+    <view class="loading-comments" wx:if="{{loadingComments}}">
+      <text>加载中...</text>
+    </view>
+
+    <view class="no-more-comments" wx:if="{{!hasMoreComments && comments.length > 0}}">
+      <text>没有更多评论了</text>
+    </view>
+
+    <view class="empty-comments" wx:if="{{comments.length === 0 && !loadingComments}}">
+      <text>还没有评论，快来抢沙发吧！</text>
+    </view>
+  </view>
+
+  <!-- 评论输入框 -->
+  <view class="comment-input-section">
+    <input 
+      class="comment-input" 
+      placeholder="写评论..."
+      value="{{commentContent}}"
+      bindinput="onCommentInput"
+      confirm-type="send"
+      bindconfirm="publishComment">
+    </input>
+    <view class="send-btn" bindtap="publishComment">发送</view>
+  </view>
+</view>

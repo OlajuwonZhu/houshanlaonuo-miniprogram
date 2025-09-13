@@ -11,16 +11,78 @@ Page({
   },
 
   onLoad() {
+    let userInfo = app.globalData.userInfo;
+    if (userInfo && userInfo.avatarUrl) {
+      userInfo = { ...userInfo };
+      userInfo.avatarUrl = this.convertToFullUrl(userInfo.avatarUrl);
+    }
     this.setData({
-      userInfo: app.globalData.userInfo
+      userInfo: userInfo
     });
     this.loadStats();
   },
 
   onShow() {
-    this.setData({
-      userInfo: app.globalData.userInfo
+    // 如果已登录，刷新用户信息
+    if (app.globalData.token) {
+      this.loadUserInfo();
+    } else {
+      // 未登录时清空用户信息
+      this.setData({
+        userInfo: null
+      });
+    }
+  },
+
+  loadUserInfo() {
+    wx.request({
+      url: `${app.globalData.baseUrl}/user/info`,
+      header: {
+        'Authorization': `Bearer ${app.globalData.token}`
+      },
+      success: (res) => {
+        if (res.statusCode === 200 && res.data.code === 200) {
+          let userInfo = res.data.data;
+          app.globalData.userInfo = userInfo;
+          
+          if (userInfo && userInfo.avatarUrl) {
+            userInfo = { ...userInfo };
+            userInfo.avatarUrl = this.convertToFullUrl(userInfo.avatarUrl);
+          }
+          
+          this.setData({
+            userInfo: userInfo
+          });
+        }
+      },
+      fail: (error) => {
+        console.error('加载用户信息失败:', error);
+        // 失败时使用全局数据
+        let userInfo = app.globalData.userInfo;
+        if (userInfo && userInfo.avatarUrl) {
+          userInfo = { ...userInfo };
+          userInfo.avatarUrl = this.convertToFullUrl(userInfo.avatarUrl);
+        }
+        this.setData({
+          userInfo: userInfo
+        });
+      }
     });
+  },
+
+  // 转换为完整URL
+  convertToFullUrl(url) {
+    if (!url) return url;
+    
+    if (url.startsWith('/api/files/')) {
+      const systemInfo = wx.getSystemInfoSync();
+      if (systemInfo.platform === 'devtools') {
+        return `${app.globalData.baseUrl.replace('/api', '')}${url}`;
+      } else {
+        return `${app.globalData.baseUrl.replace('/api', '')}${url}`;
+      }
+    }
+    return url;
   },
 
   async handleLogin() {
@@ -30,8 +92,13 @@ Page({
 
     try {
       await app.login();
+      let userInfo = app.globalData.userInfo;
+      if (userInfo && userInfo.avatarUrl) {
+        userInfo = { ...userInfo };
+        userInfo.avatarUrl = this.convertToFullUrl(userInfo.avatarUrl);
+      }
       this.setData({
-        userInfo: app.globalData.userInfo
+        userInfo: userInfo
       });
       wx.showToast({
         title: '登录成功',
@@ -84,6 +151,24 @@ Page({
   navigateToSummer() {
     wx.navigateTo({
       url: '/pages/summer/summer'
+    });
+  },
+
+  navigateToSecretariat() {
+    wx.navigateTo({
+      url: '/pages/secretariat/secretariat'
+    });
+  },
+
+  navigateToClimbingTeam() {
+    wx.navigateTo({
+      url: '/pages/climbing-team/climbing-team'
+    });
+  },
+
+  navigateToDepartment() {
+    wx.navigateTo({
+      url: '/pages/department/department'
     });
   },
 

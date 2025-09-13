@@ -45,41 +45,57 @@
   </view>
 
   <!-- 事件列表 -->
-  <view class="events-container">
-    <view class="event-card" wx:for="{{events}}" wx:key="id">
-      <view class="event-header">
-        <view class="event-date">
-          <text class="year">{{item.eventYear}}</text>
-          <text class="month-day" wx:if="{{item.eventMonth}}">{{item.eventMonth}}月</text>
-        </view>
-        <view class="event-type-badge type-{{item.eventType}}">
-          {{getEventTypeText(item.eventType)}}
+  <view class="events-container" bindtap="resetSwipe">
+    <view class="event-item" wx:for="{{events}}" wx:key="id">
+      <!-- 滑动容器 -->
+      <view class="swipe-container" 
+            style="transform: translateX({{item.swipeOffset || 0}}rpx); transition: transform {{item.swiping ? '0s' : '0.3s'}} ease;"
+            bindtouchstart="onTouchStart" 
+            bindtouchmove="onTouchMove" 
+            bindtouchend="onTouchEnd"
+            data-index="{{index}}">
+        
+        <!-- 事件卡片主体 -->
+        <view class="event-card">
+          <view class="event-header">
+            <view class="event-date">
+              <text class="year">{{item.eventYear}}</text>
+              <text class="month-day" wx:if="{{item.eventMonth}}">{{item.eventMonth}}月</text>
+            </view>
+            <view class="event-type-badge type-{{item.eventType}}">
+              {{getEventTypeText(item.eventType)}}
+            </view>
+          </view>
+          
+          <view class="event-content">
+            <text class="event-title">{{item.title}}</text>
+            <text class="event-desc">{{item.description}}</text>
+            
+            <!-- 图片展示 -->
+            <view class="event-images" wx:if="{{item.images && item.images.length > 0}}">
+              <image class="event-image" 
+                     wx:for="{{item.images}}" wx:for-item="img" wx:key="*this"
+                     src="{{img}}" mode="aspectFill"
+                     bindtap="previewImage" data-urls="{{item.images}}" data-current="{{img}}">
+              </image>
+            </view>
+            
+            <view class="event-meta">
+              <text class="text-muted">由 {{item.createdBy.name || item.createdBy.mountainName || '匿名'}} 发布</text>
+              <text class="text-muted">{{formatTime(item.createdAt)}}</text>
+            </view>
+          </view>
         </view>
       </view>
       
-      <view class="event-content">
-        <text class="event-title">{{item.title}}</text>
-        <text class="event-desc">{{item.description}}</text>
-        
-        <!-- 图片展示 -->
-        <view class="event-images" wx:if="{{item.images && item.images.length > 0}}">
-          <image class="event-image" 
-                 wx:for="{{item.images}}" wx:for-item="img" wx:key="*this"
-                 src="{{img}}" mode="aspectFill"
-                 bindtap="previewImage" data-urls="{{item.images}}" data-current="{{img}}">
-          </image>
-        </view>
-        
-        <view class="event-meta">
-          <text class="text-muted">由 {{item.createdBy.name || item.createdBy.mountainName || '匿名'}} 发布</text>
-          <text class="text-muted">{{formatTime(item.createdAt)}}</text>
-        </view>
-      </view>
-      
-      <!-- 操作按钮 -->
-      <view class="event-actions" wx:if="{{canEdit}}">
-        <button class="btn-edit-small" bindtap="editEvent" data-id="{{item.id}}">编辑</button>
-        <button class="btn-delete-small" bindtap="deleteEvent" data-id="{{item.id}}">删除</button>
+      <!-- 右滑显示的操作按钮 -->
+      <view class="swipe-actions" wx:if="{{item.canEdit}}">
+        <button class="action-btn edit-btn" bindtap="editEvent" data-id="{{item.id}}" data-index="{{index}}">
+          编辑
+        </button>
+        <button class="action-btn delete-btn" bindtap="deleteEvent" data-id="{{item.id}}" data-index="{{index}}">
+          删除
+        </button>
       </view>
     </view>
   </view>
@@ -90,7 +106,7 @@
   </view>
 
   <!-- 添加按钮 -->
-  <view class="fab" bindtap="addEvent" wx:if="{{isLoggedIn}}">
+  <view class="fab" bindtap="addEvent">
     <text class="fab-icon">+</text>
   </view>
 </view>

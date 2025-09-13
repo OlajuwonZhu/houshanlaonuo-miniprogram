@@ -4,9 +4,14 @@ Page({
   data: {
     editType: '', // profile, history, publication, freshmen, summer, association
     isEdit: false,
-    itemId: null,
+    editId: null,
     formData: {},
     uploadedImages: [],
+    imageUrls: [],
+    // 成员管理相关
+    memberSearchKeyword: '',
+    searchResults: [],
+    selectedMembers: [],
     eventTypes: [
       { value: 'GENERAL', text: '一般事件' },
       { value: 'ACTIVITY', text: '活动' },
@@ -43,6 +48,7 @@ Page({
     this.loadPickerData();
     
     if (id) {
+      this.setData({ editId: id });
       this.loadEditData(editType, id);
     }
   },
@@ -99,6 +105,31 @@ Page({
           imageUrls: ''
         };
         break;
+      case 'secretariat':
+        formData = {
+          year: new Date().getFullYear(),
+          secretaryGeneral: '',
+          deputySecretary: '',
+          achievements: '',
+          activities: '',
+          description: '',
+          imageUrls: ''
+        };
+        break;
+      case 'climbing-team':
+        formData = {
+          year: new Date().getFullYear(),
+          teamLeader: '',
+          viceLeader: '',
+          climbingRoutes: '',
+          achievements: '',
+          trainingActivities: '',
+          competitions: '',
+          equipment: '',
+          description: '',
+          imageUrls: ''
+        };
+        break;
       case 'association':
         formData = {
           infoType: 'FLAG',
@@ -143,6 +174,18 @@ Page({
       case 'publication':
         url = `${app.globalData.baseUrl}/publications/${id}`;
         break;
+      case 'freshmen':
+        url = `${app.globalData.baseUrl}/freshmen/teams/${id}`;
+        break;
+      case 'summer':
+        url = `${app.globalData.baseUrl}/summer/teams/${id}`;
+        break;
+      case 'secretariat':
+        url = `${app.globalData.baseUrl}/secretariat/${id}`;
+        break;
+      case 'climbing-team':
+        url = `${app.globalData.baseUrl}/climbing-team/${id}`;
+        break;
     }
 
     if (url) {
@@ -163,6 +206,30 @@ Page({
                 this.setData({ uploadedImages: images });
               } catch (e) {
                 console.error('解析图片URLs失败', e);
+              }
+            }
+            
+            // 解析成员数据（新生队、暑期队、秘书处、攀岩队）
+            if (['freshmen', 'summer', 'secretariat', 'climbing-team'].includes(type) && res.data.data.members) {
+              try {
+                const members = JSON.parse(res.data.data.members);
+                this.setData({ selectedMembers: members || [] });
+              } catch (e) {
+                console.error('解析成员数据失败', e);
+                this.setData({ selectedMembers: [] });
+              }
+            }
+            
+            // 解析图片URLs
+            if (res.data.data.imageUrls) {
+              try {
+                const images = typeof res.data.data.imageUrls === 'string' 
+                  ? JSON.parse(res.data.data.imageUrls) 
+                  : res.data.data.imageUrls;
+                this.setData({ uploadedImages: images || [] });
+              } catch (e) {
+                console.error('解析图片URLs失败', e);
+                this.setData({ uploadedImages: [] });
               }
             }
           }
@@ -232,12 +299,55 @@ Page({
       title: '上传中...'
     });
 
+    // 使用通用分类上传接口
+    const uploadUrl = `${app.globalData.baseUrl}/upload/categorized-image`;
+    
+    // 根据编辑类型确定分类参数
+    let category, subCategory;
+    switch (this.data.editType) {
+      case 'freshmen':
+        category = 'teams';
+        subCategory = 'freshmen';
+        break;
+      case 'summer':
+        category = 'teams';
+        subCategory = 'summer';
+        break;
+      case 'secretariat':
+        category = 'teams';
+        subCategory = 'secretariat';
+        break;
+      case 'climbing-team':
+        category = 'teams';
+        subCategory = 'climbing-team';
+        break;
+      case 'community':
+        category = 'community';
+        subCategory = 'posts';
+        break;
+      case 'history':
+        category = 'history';
+        subCategory = 'events';
+        break;
+      case 'department':
+        category = 'departments';
+        subCategory = 'info';
+        break;
+      default:
+        // 使用原有的通用接口
+        return this.uploadImagesLegacy(tempFilePaths);
+    }
+
     const uploadPromises = tempFilePaths.map(filePath => {
       return new Promise((resolve, reject) => {
         wx.uploadFile({
-          url: `${app.globalData.baseUrl}/upload/image`,
+          url: uploadUrl,
           filePath: filePath,
           name: 'file',
+          formData: {
+            'category': category,
+            'subCategory': subCategory
+          },
           header: {
             'Authorization': `Bearer ${app.globalData.token}`
           },
@@ -366,7 +476,7 @@ Page({
         'content-type': 'application/json'
       },
       success: (res) => {
-        if (res.statusCode === 200) {
+        if (res.statusCode === 200 && res.data.code === 200) {
           wx.showToast({
             title: '保存成功',
             icon: 'success'
@@ -376,8 +486,8 @@ Page({
           }, 1500);
         } else {
           wx.showToast({
-            title: '保存失败',
-            icon: 'error'
+            title: res.data.message || '保存失败',
+            icon: 'none'
           });
         }
       },
@@ -504,39 +614,35 @@ Page({
 
     const data = {
       ...this.data.formData,
-      imageUrls: this.data.uploadedImages.join(',')
+      imageUrls: this.data.uploadedImages.join(','),
+      members: JSON.stringify(this.data.selectedMembers)
     };
 
     wx.showLoading({ title: '保存中...' });
 
-    const request = this.data.isEdit 
-      ? wx.request({
-          url: `${app.globalData.baseUrl}/freshmen/teams/${this.data.itemId}`,
-          method: 'PUT',
-          header: { 'Authorization': `Bearer ${app.globalData.token}` },
-          data: data
-        })
-      : wx.request({
-          url: `${app.globalData.baseUrl}/freshmen/teams`,
-          method: 'POST',
-          header: { 'Authorization': `Bearer ${app.globalData.token}` },
-          data: data
-        });
-
-    request.success = (res) => {
-      wx.hideLoading();
-      if (res.data.code === 200) {
-        wx.showToast({ title: '保存成功', icon: 'success' });
-        setTimeout(() => wx.navigateBack(), 1500);
-      } else {
-        wx.showToast({ title: res.data.message || '保存失败', icon: 'none' });
+    const requestConfig = {
+      method: this.data.isEdit ? 'PUT' : 'POST',
+      url: this.data.isEdit 
+        ? `${app.globalData.baseUrl}/freshmen/teams/${this.data.editId}`
+        : `${app.globalData.baseUrl}/freshmen/teams`,
+      header: { 'Authorization': `Bearer ${app.globalData.token}` },
+      data: data,
+      success: (res) => {
+        wx.hideLoading();
+        if (res.statusCode === 200 && res.data.code === 200) {
+          wx.showToast({ title: '保存成功', icon: 'success' });
+          setTimeout(() => wx.navigateBack(), 1500);
+        } else {
+          wx.showToast({ title: res.data.message || '保存失败', icon: 'none' });
+        }
+      },
+      fail: () => {
+        wx.hideLoading();
+        wx.showToast({ title: '网络错误', icon: 'none' });
       }
     };
 
-    request.fail = () => {
-      wx.hideLoading();
-      wx.showToast({ title: '网络错误', icon: 'none' });
-    };
+    wx.request(requestConfig);
   },
 
   // 新增方法：保存暑期队信息
@@ -545,39 +651,109 @@ Page({
 
     const data = {
       ...this.data.formData,
-      imageUrls: this.data.uploadedImages.join(',')
+      imageUrls: this.data.uploadedImages.join(','),
+      members: JSON.stringify(this.data.selectedMembers)
     };
 
     wx.showLoading({ title: '保存中...' });
 
-    const request = this.data.isEdit 
-      ? wx.request({
-          url: `${app.globalData.baseUrl}/summer/teams/${this.data.itemId}`,
-          method: 'PUT',
-          header: { 'Authorization': `Bearer ${app.globalData.token}` },
-          data: data
-        })
-      : wx.request({
-          url: `${app.globalData.baseUrl}/summer/teams`,
-          method: 'POST',
-          header: { 'Authorization': `Bearer ${app.globalData.token}` },
-          data: data
-        });
-
-    request.success = (res) => {
-      wx.hideLoading();
-      if (res.data.code === 200) {
-        wx.showToast({ title: '保存成功', icon: 'success' });
-        setTimeout(() => wx.navigateBack(), 1500);
-      } else {
-        wx.showToast({ title: res.data.message || '保存失败', icon: 'none' });
+    const requestConfig = {
+      method: this.data.isEdit ? 'PUT' : 'POST',
+      url: this.data.isEdit 
+        ? `${app.globalData.baseUrl}/summer/teams/${this.data.editId}`
+        : `${app.globalData.baseUrl}/summer/teams`,
+      header: { 'Authorization': `Bearer ${app.globalData.token}` },
+      data: data,
+      success: (res) => {
+        wx.hideLoading();
+        if (res.statusCode === 200 && res.data.code === 200) {
+          wx.showToast({ title: '保存成功', icon: 'success' });
+          setTimeout(() => wx.navigateBack(), 1500);
+        } else {
+          wx.showToast({ title: res.data.message || '保存失败', icon: 'none' });
+        }
+      },
+      fail: () => {
+        wx.hideLoading();
+        wx.showToast({ title: '网络错误', icon: 'none' });
       }
     };
 
-    request.fail = () => {
-      wx.hideLoading();
-      wx.showToast({ title: '网络错误', icon: 'none' });
+    wx.request(requestConfig);
+  },
+
+  // 保存秘书处信息
+  saveSecretariat() {
+    if (!this.validateSecretariatForm()) return;
+
+    const data = {
+      ...this.data.formData,
+      imageUrls: this.data.uploadedImages.join(','),
+      members: JSON.stringify(this.data.selectedMembers)
     };
+
+    wx.showLoading({ title: '保存中...' });
+
+    const requestConfig = {
+      method: this.data.isEdit ? 'PUT' : 'POST',
+      url: this.data.isEdit 
+        ? `${app.globalData.baseUrl}/secretariat/${this.data.editId}`
+        : `${app.globalData.baseUrl}/secretariat`,
+      header: { 'Authorization': `Bearer ${app.globalData.token}` },
+      data: data,
+      success: (res) => {
+        wx.hideLoading();
+        if (res.statusCode === 200 && res.data.code === 200) {
+          wx.showToast({ title: '保存成功', icon: 'success' });
+          setTimeout(() => wx.navigateBack(), 1500);
+        } else {
+          wx.showToast({ title: res.data.message || '保存失败', icon: 'none' });
+        }
+      },
+      fail: () => {
+        wx.hideLoading();
+        wx.showToast({ title: '网络错误', icon: 'none' });
+      }
+    };
+
+    wx.request(requestConfig);
+  },
+
+  // 保存攀岩队信息
+  saveClimbingTeam() {
+    if (!this.validateClimbingTeamForm()) return;
+
+    const data = {
+      ...this.data.formData,
+      imageUrls: this.data.uploadedImages.join(','),
+      members: JSON.stringify(this.data.selectedMembers)
+    };
+
+    wx.showLoading({ title: '保存中...' });
+
+    const requestConfig = {
+      method: this.data.isEdit ? 'PUT' : 'POST',
+      url: this.data.isEdit 
+        ? `${app.globalData.baseUrl}/climbing-team/${this.data.editId}`
+        : `${app.globalData.baseUrl}/climbing-team`,
+      header: { 'Authorization': `Bearer ${app.globalData.token}` },
+      data: data,
+      success: (res) => {
+        wx.hideLoading();
+        if (res.statusCode === 200 && res.data.code === 200) {
+          wx.showToast({ title: '保存成功', icon: 'success' });
+          setTimeout(() => wx.navigateBack(), 1500);
+        } else {
+          wx.showToast({ title: res.data.message || '保存失败', icon: 'none' });
+        }
+      },
+      fail: () => {
+        wx.hideLoading();
+        wx.showToast({ title: '网络错误', icon: 'none' });
+      }
+    };
+
+    wx.request(requestConfig);
   },
 
   // 新增方法：保存协会信息
@@ -590,7 +766,7 @@ Page({
 
     const request = this.data.isEdit 
       ? wx.request({
-          url: `${app.globalData.baseUrl}/association/info/${this.data.itemId}`,
+          url: `${app.globalData.baseUrl}/association/info/${this.data.editId}`,
           method: 'PUT',
           header: { 'Authorization': `Bearer ${app.globalData.token}` },
           data: data
@@ -634,6 +810,7 @@ Page({
   uploadAssociationImage(tempFilePath) {
     wx.showLoading({ title: '上传中...' });
 
+    // 协会信息图片也使用通用接口
     wx.uploadFile({
       url: `${app.globalData.baseUrl}/upload/image`,
       filePath: tempFilePath,
@@ -663,6 +840,146 @@ Page({
   deleteAssociationImage() {
     this.setData({
       'formData.imageUrl': ''
+    });
+  },
+
+  goToPublish() {
+    wx.switchTab({
+      url: '/pages/community/community'
+    });
+  },
+
+  // 成员搜索输入
+  onMemberSearchInput(e) {
+    this.setData({
+      memberSearchKeyword: e.detail.value
+    });
+  },
+
+  // 搜索成员
+  async searchMembers() {
+    const keyword = this.data.memberSearchKeyword.trim();
+    if (!keyword) {
+      wx.showToast({
+        title: '请输入搜索关键词',
+        icon: 'none'
+      });
+      return;
+    }
+
+    wx.showLoading({ title: '搜索中...' });
+
+    try {
+      const response = await new Promise((resolve, reject) => {
+        wx.request({
+          url: `${app.globalData.baseUrl}/user/search`,
+          method: 'GET',
+          data: { keyword },
+          header: {
+            'Authorization': `Bearer ${app.globalData.token}`,
+            'content-type': 'application/json'
+          },
+          success: (res) => {
+            if (res.statusCode === 200) {
+              resolve(res.data);
+            } else {
+              reject(res);
+            }
+          },
+          fail: reject
+        });
+      });
+
+      if (response.code === 200) {
+        // 过滤掉已经选择的成员，确保数据结构正确
+        const selectedIds = this.data.selectedMembers.map(member => member.id).filter(id => id !== undefined);
+        const filteredResults = response.data.filter(user => {
+          // 确保用户对象有id属性
+          if (!user || user.id === undefined) {
+            console.warn('搜索结果中发现无效用户对象:', user);
+            return false;
+          }
+          return !selectedIds.includes(user.id);
+        });
+        
+        this.setData({
+          searchResults: filteredResults
+        });
+
+        if (filteredResults.length === 0) {
+          wx.showToast({
+            title: '未找到匹配的成员',
+            icon: 'none'
+          });
+        }
+      }
+    } catch (error) {
+      console.error('搜索成员失败:', error);
+      wx.showToast({
+        title: '搜索失败',
+        icon: 'none'
+      });
+    } finally {
+      wx.hideLoading();
+    }
+  },
+
+  // 添加成员
+  addMember(e) {
+    const user = e.currentTarget.dataset.user;
+    
+    // 验证用户对象
+    if (!user || user.id === undefined) {
+      console.error('无效的用户对象:', user);
+      wx.showToast({
+        title: '用户信息错误',
+        icon: 'none'
+      });
+      return;
+    }
+    
+    const selectedMembers = [...this.data.selectedMembers];
+    
+    // 检查是否已经添加
+    if (selectedMembers.some(member => member && member.id === user.id)) {
+      wx.showToast({
+        title: '该成员已添加',
+        icon: 'none'
+      });
+      return;
+    }
+
+    selectedMembers.push(user);
+    
+    // 从搜索结果中移除已添加的成员，确保数据安全
+    const searchResults = this.data.searchResults.filter(item => {
+      return item && item.id !== undefined && item.id !== user.id;
+    });
+    
+    this.setData({
+      selectedMembers,
+      searchResults
+    });
+
+    wx.showToast({
+      title: '添加成功',
+      icon: 'success'
+    });
+  },
+
+  // 移除成员
+  removeMember(e) {
+    const index = e.currentTarget.dataset.index;
+    const selectedMembers = [...this.data.selectedMembers];
+    selectedMembers.splice(index, 1);
+    
+    this.setData({
+      selectedMembers
+    });
+
+    wx.showToast({
+      title: '移除成功',
+      icon: 'success'
     });
   },
 
@@ -730,6 +1047,125 @@ Page({
     return true;
   },
 
+  // 验证秘书处表单
+  validateSecretariatForm() {
+    const { year, secretaryGeneral, description } = this.data.formData;
+    
+    if (!year || year <= 0) {
+      wx.showToast({ title: '请选择年份', icon: 'none' });
+      return false;
+    }
+    
+    if (!secretaryGeneral.trim()) {
+      wx.showToast({ title: '请输入秘书长姓名', icon: 'none' });
+      return false;
+    }
+    
+    if (!description.trim()) {
+      wx.showToast({ title: '请输入描述', icon: 'none' });
+      return false;
+    }
+    
+    return true;
+  },
+
+  // 验证攀岩队表单
+  validateClimbingTeamForm() {
+    const { year, teamLeader, description } = this.data.formData;
+    
+    if (!year || year <= 0) {
+      wx.showToast({ title: '请选择年份', icon: 'none' });
+      return false;
+    }
+    
+    if (!teamLeader.trim()) {
+      wx.showToast({ title: '请输入队长姓名', icon: 'none' });
+      return false;
+    }
+    
+    if (!description.trim()) {
+      wx.showToast({ title: '请输入描述', icon: 'none' });
+      return false;
+    }
+    
+    return true;
+  },
+
+
+  // 新增方法：保存攀岩队信息
+  saveClimbingTeam() {
+    if (!this.validateClimbingTeamForm()) return;
+
+    const data = {
+      ...this.data.formData,
+      imageUrls: this.data.uploadedImages.join(','),
+      members: JSON.stringify(this.data.selectedMembers)
+    };
+
+    wx.showLoading({ title: '保存中...' });
+
+    const requestConfig = {
+      method: this.data.isEdit ? 'PUT' : 'POST',
+      url: this.data.isEdit 
+        ? `${app.globalData.baseUrl}/climbing-team/${this.data.editId}`
+        : `${app.globalData.baseUrl}/climbing-team`,
+      header: { 
+        'Authorization': `Bearer ${app.globalData.token}`,
+        'content-type': 'application/json'
+      },
+      data: data,
+      success: (res) => {
+        wx.hideLoading();
+        if (res.statusCode === 200 && res.data.code === 200) {
+          wx.showToast({ title: '保存成功', icon: 'success' });
+          setTimeout(() => wx.navigateBack(), 1500);
+        } else {
+          wx.showToast({ title: res.data.message || '保存失败', icon: 'none' });
+        }
+      },
+      fail: () => {
+        wx.hideLoading();
+        wx.showToast({ title: '网络错误', icon: 'none' });
+      }
+    };
+
+    wx.request(requestConfig);
+  },
+
+  // 新增方法：验证秘书处表单
+  validateSecretariatForm() {
+    const { secretaryGeneral, description } = this.data.formData;
+    
+    if (!secretaryGeneral || !secretaryGeneral.trim()) {
+      wx.showToast({ title: '请输入秘书长姓名', icon: 'none' });
+      return false;
+    }
+    
+    if (!description || !description.trim()) {
+      wx.showToast({ title: '请输入描述', icon: 'none' });
+      return false;
+    }
+    
+    return true;
+  },
+
+  // 新增方法：验证攀岩队表单
+  validateClimbingTeamForm() {
+    const { teamLeader, description } = this.data.formData;
+    
+    if (!teamLeader || !teamLeader.trim()) {
+      wx.showToast({ title: '请输入队长姓名', icon: 'none' });
+      return false;
+    }
+    
+    if (!description || !description.trim()) {
+      wx.showToast({ title: '请输入描述', icon: 'none' });
+      return false;
+    }
+    
+    return true;
+  },
+
   // 新增方法：验证协会信息表单
   validateAssociationForm() {
     const { title, content } = this.data.formData;
@@ -745,6 +1181,27 @@ Page({
     }
     
     return true;
+  },
+
+  // 跳转到用户详情页面
+  goToProfile(e) {
+    console.log('=== 编辑页面 goToProfile 被调用 ===');
+    console.log('编辑页面点击成员 - dataset:', e.currentTarget.dataset);
+    
+    const userId = e.currentTarget.dataset.userId;
+    console.log('编辑页面获取userId:', userId, '类型:', typeof userId);
+    
+    if (userId) {
+      wx.navigateTo({
+        url: `/pages/user-detail/user-detail?userId=${userId}`
+      });
+    } else {
+      console.error('编辑页面未获取到用户ID, dataset:', e.currentTarget.dataset);
+      wx.showToast({
+        title: '未获取到用户ID',
+        icon: 'none'
+      });
+    }
   },
 
   goBack() {

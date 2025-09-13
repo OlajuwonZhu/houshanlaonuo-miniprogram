@@ -10,12 +10,17 @@ Page({
     pageSize: 10,
     hasMore: true,
     isLoggedIn: false,
-    canEdit: false
+    canEdit: false,
+    // 滑动相关数据
+    touchStartX: 0,
+    touchStartY: 0,
+    currentSwipeIndex: -1
   },
 
   onLoad() {
     this.setData({
-      isLoggedIn: app.globalData.isLoggedIn
+      isLoggedIn: app.globalData.isLoggedIn,
+      userInfo: app.globalData.userInfo
     });
     this.loadYears();
     this.loadEvents();
@@ -23,7 +28,8 @@ Page({
 
   onShow() {
     this.setData({
-      isLoggedIn: app.globalData.isLoggedIn
+      isLoggedIn: app.globalData.isLoggedIn,
+      userInfo: app.globalData.userInfo
     });
   },
 
@@ -49,7 +55,7 @@ Page({
     wx.request({
       url: `${app.globalData.baseUrl}/history/events`,
       data: {
-        page: this.data.page,
+        page: this.data.page - 1,
         size: this.data.pageSize,
         year: this.data.selectedYear || null,
         type: this.data.selectedType || null
@@ -58,13 +64,62 @@ Page({
         'Authorization': `Bearer ${app.globalData.token}`
       } : {},
       success: (res) => {
-        if (res.statusCode === 200) {
-          const newEvents = res.data.data || [];
+        console.log('历史事件API响应:', res.data);
+        if (res.statusCode === 200 && res.data.code === 200) {
+          // 正确解析分页数据结构
+          const pageData = res.data.data;
+          const newEvents = pageData.content || [];
+          
+          // 解析每个事件的图片数据和权限
+          const processedEvents = newEvents.map(event => {
+            const processedEvent = { ...event };
+            
+            // 解析imageUrls JSON字符串
+            if (event.imageUrls) {
+              try {
+                const imageUrls = typeof event.imageUrls === 'string' 
+                  ? JSON.parse(event.imageUrls) 
+                  : event.imageUrls;
+                
+                // 转换相对URL为完整URL
+                const fullImageUrls = Array.isArray(imageUrls) 
+                  ? imageUrls.map(url => {
+                      if (url && url.startsWith('/api/files/')) {
+                        const fullUrl = `${app.globalData.baseUrl.replace('/api', '')}${url}`;
+                        console.log('转换历史事件图片URL:', url, '->', fullUrl);
+                        return fullUrl;
+                      }
+                      return url;
+                    }).filter(url => url && url.trim() !== '' && url !== 'null')
+                  : [];
+                
+                processedEvent.images = fullImageUrls;
+                console.log('解析图片URLs:', processedEvent.images);
+              } catch (e) {
+                console.error('解析图片URLs失败:', e, '原始数据:', event.imageUrls);
+                processedEvent.images = [];
+              }
+            } else {
+              processedEvent.images = [];
+            }
+            
+            // 检查当前用户是否可以编辑此事件
+            const currentUserId = app.globalData.userInfo?.id;
+            const createdById = event.createdBy?.id || event.createdById;
+            processedEvent.canEdit = this.data.isLoggedIn && currentUserId && currentUserId === createdById;
+            
+            return processedEvent;
+          });
+          
+          console.log('处理后的事件数据:', processedEvents);
+          
           this.setData({
-            events: reset ? newEvents : [...this.data.events, ...newEvents],
-            hasMore: newEvents.length === this.data.pageSize,
+            events: reset ? processedEvents : [...this.data.events, ...processedEvents],
+            hasMore: !pageData.last, // 使用分页信息判断是否还有更多
             page: this.data.page + 1
           });
+        } else {
+          console.error('API响应错误:', res.data);
         }
       }
     });
@@ -87,21 +142,100 @@ Page({
   },
 
   addEvent() {
-    if (!this.data.isLoggedIn) {
-      wx.showToast({
-        title: '请先登录',
-        icon: 'none'
-      });
-      return;
-    }
-    
     wx.navigateTo({
       url: '/pages/edit/edit?type=history'
     });
   },
 
+  // 滑动交互方法
+  onTouchStart(e) {
+    const touch = e.touches[0];
+    this.setData({
+      touchStartX: touch.clientX,
+      touchStartY: touch.clientY
+    });
+  },
+
+  onTouchMove(e) {
+    const touch = e.touches[0];
+    const index = e.currentTarget.dataset.index;
+    const deltaX = touch.clientX - this.data.touchStartX;
+    const deltaY = touch.clientY - this.data.touchStartY;
+    
+    // 只有水平滑动距离大于垂直滑动距离时才处理
+    if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
+      const events = this.data.events;
+      const maxOffset = -120; // 最大左滑距离
+      
+      // 计算滑动偏移量
+      let offset = deltaX;
+      if (offset > 0) offset = 0; // 不允许右滑超出
+      if (offset < maxOffset) offset = maxOffset; // 限制最大左滑距离
+      
+      // 更新当前项的滑动状态
+      events[index].swipeOffset = offset;
+      events[index].swiping = true;
+      
+      // 重置其他项的滑动状态
+      events.forEach((item, i) => {
+        if (i !== index) {
+          item.swipeOffset = 0;
+          item.swiping = false;
+        }
+      });
+      
+      this.setData({
+        events: events,
+        currentSwipeIndex: index
+      });
+    }
+  },
+
+  onTouchEnd(e) {
+    const index = e.currentTarget.dataset.index;
+    const events = this.data.events;
+    const currentOffset = events[index].swipeOffset || 0;
+    
+    // 根据滑动距离决定最终状态
+    const threshold = -60; // 触发阈值
+    let finalOffset = 0;
+    
+    if (currentOffset < threshold) {
+      finalOffset = -120; // 完全展开
+    } else {
+      finalOffset = 0; // 收回
+    }
+    
+    // 更新最终状态
+    events[index].swipeOffset = finalOffset;
+    events[index].swiping = false;
+    
+    this.setData({
+      events: events,
+      currentSwipeIndex: finalOffset === 0 ? -1 : index
+    });
+  },
+
+  // 重置所有滑动状态
+  resetSwipe() {
+    const events = this.data.events;
+    events.forEach(item => {
+      item.swipeOffset = 0;
+      item.swiping = false;
+    });
+    this.setData({
+      events: events,
+      currentSwipeIndex: -1
+    });
+  },
+
   editEvent(e) {
     const id = e.currentTarget.dataset.id;
+    const index = e.currentTarget.dataset.index;
+    
+    // 重置滑动状态
+    this.resetSwipe();
+    
     wx.navigateTo({
       url: `/pages/edit/edit?type=history&id=${id}`
     });
@@ -109,6 +243,8 @@ Page({
 
   deleteEvent(e) {
     const id = e.currentTarget.dataset.id;
+    const index = e.currentTarget.dataset.index;
+    
     wx.showModal({
       title: '确认删除',
       content: '确定要删除这个历史事件吗？',
@@ -116,6 +252,8 @@ Page({
         if (res.confirm) {
           this.performDelete(id);
         }
+        // 重置滑动状态
+        this.resetSwipe();
       }
     });
   },
@@ -128,18 +266,27 @@ Page({
         'Authorization': `Bearer ${app.globalData.token}`
       },
       success: (res) => {
-        if (res.statusCode === 200) {
+        if (res.statusCode === 200 && res.data.code === 200) {
           wx.showToast({
             title: '删除成功',
             icon: 'success'
           });
           this.loadEvents(true);
         } else {
+          const errorMsg = res.data?.message || '删除失败';
           wx.showToast({
-            title: '删除失败',
-            icon: 'error'
+            title: errorMsg,
+            icon: 'none',
+            duration: 2000
           });
         }
+      },
+      fail: (err) => {
+        console.error('删除历史事件失败:', err);
+        wx.showToast({
+          title: '网络错误',
+          icon: 'error'
+        });
       }
     });
   },

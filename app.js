@@ -1,11 +1,11 @@
 App({
   globalData: {
     userInfo: null,
-    isLoggedIn: false,
     token: null,
-    baseUrl: 'http://localhost:8080/api',
-    appId: 'wxf8c903a46e471c2f'
+    isLoggedIn: false,
+    baseUrl: 'https://houshanlaonuo.cloud/api'
   },
+  appId: 'wxf8c903a46e471c2f',
 
   onLaunch() {
     // 检查登录状态
@@ -28,9 +28,12 @@ App({
         'Authorization': `Bearer ${this.globalData.token}`
       },
       success: (res) => {
-        if (res.statusCode === 200) {
-          this.globalData.userInfo = res.data;
+        if (res.statusCode === 200 && res.data.code === 200) {
+          this.globalData.userInfo = res.data.data;
         }
+      },
+      fail: (error) => {
+        console.error('获取用户信息失败:', error);
       }
     });
   },

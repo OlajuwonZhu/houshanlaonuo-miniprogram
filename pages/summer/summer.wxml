@@ -23,8 +23,18 @@
   </view>
 
   <!-- 暑期队列表 -->
-  <view class="teams-container">
-    <view class="team-card" wx:for="{{teams}}" wx:key="id">
+  <view class="teams-container" bindtap="resetSwipe">
+    <view class="team-item" wx:for="{{teams}}" wx:key="id">
+      <!-- 滑动容器 -->
+      <view class="swipe-container" 
+            style="transform: translateX({{item.swipeOffset || 0}}rpx); transition: transform {{item.swiping ? '0s' : '0.3s'}} ease;"
+            bindtouchstart="onTouchStart" 
+            bindtouchmove="onTouchMove" 
+            bindtouchend="onTouchEnd"
+            data-index="{{index}}">
+        
+        <!-- 团队卡片主体 -->
+        <view class="team-card">
       <view class="team-header">
         <view class="team-info-header">
           <view class="team-year">{{item.year}}年暑期队</view>
@@ -52,6 +62,24 @@
             <text class="info-value">{{item.teamLeader}}</text>
           </view>
           
+          <!-- 成员列表 -->
+          <view class="info-item" wx:if="{{item.members && item.members.length > 0}}">
+            <text class="info-label">成员：</text>
+            <view class="members-list">
+              <view class="member-item" wx:for="{{item.members}}" wx:for-item="member" wx:key="id"
+                    bindtap="goToProfile" data-user-id="{{member.id}}">
+                <image class="member-avatar" src="{{member.avatarUrl || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+                <text class="member-name">{{member.mountainName || member.name}}</text>
+              </view>
+            </view>
+          </view>
+          
+          <!-- 如果没有成员数据 -->
+          <view class="info-item" wx:if="{{!item.members || item.members.length === 0}}">
+            <text class="info-label">成员：</text>
+            <text class="info-value">暂无成员信息</text>
+          </view>
+          
           <view class="info-item" wx:if="{{item.activities}}">
             <text class="info-label">主要活动：</text>
             <text class="info-value">{{item.activities}}</text>
@@ -77,11 +105,17 @@
           <text class="text-muted">{{formatTime(item.createdAt)}}</text>
         </view>
       </view>
+        </view>
+      </view>
       
-      <!-- 操作按钮 -->
-      <view class="team-actions" wx:if="{{canEdit}}">
-        <button class="btn-edit-small" bindtap="editTeam" data-id="{{item.id}}">编辑</button>
-        <button class="btn-delete-small" bindtap="deleteTeam" data-id="{{item.id}}">删除</button>
+      <!-- 右滑显示的操作按钮 -->
+      <view class="swipe-actions" wx:if="{{item.canEdit}}">
+        <button class="action-btn edit-btn" bindtap="editTeam" data-id="{{item.id}}" data-index="{{index}}">
+          编辑
+        </button>
+        <button class="action-btn delete-btn" bindtap="deleteTeam" data-id="{{item.id}}" data-index="{{index}}">
+          删除
+        </button>
       </view>
     </view>
   </view>
@@ -99,7 +133,7 @@
   </view>
 
   <!-- 添加按钮 -->
-  <view class="fab" bindtap="addTeam" wx:if="{{isLoggedIn}}">
+  <view class="fab" bindtap="addTeam">
     <text class="fab-icon">+</text>
   </view>
 </view>

@@ -13,6 +13,8 @@ Page({
   },
 
   onLoad() {
+    console.log('会刊页面加载开始');
+    console.log('baseUrl:', app.globalData.baseUrl);
     this.setData({
       isLoggedIn: app.globalData.isLoggedIn
     });
@@ -44,31 +46,74 @@ Page({
       });
     }
 
+    console.log('开始加载会刊数据...');
+    console.log('请求URL:', `${app.globalData.baseUrl}/publications`);
+    console.log('请求参数:', {
+      page: this.data.page,
+      size: this.data.pageSize,
+      year: this.data.selectedYear || null
+    });
+
     wx.request({
       url: `${app.globalData.baseUrl}/publications`,
+      method: 'GET',
       data: {
-        page: this.data.page,
+        page: this.data.page - 1,
         size: this.data.pageSize,
         year: this.data.selectedYear || null
       },
-      header: app.globalData.token ? {
-        'Authorization': `Bearer ${app.globalData.token}`
-      } : {},
+      header: {
+        'Content-Type': 'application/json',
+        ...(app.globalData.token ? {
+          'Authorization': `Bearer ${app.globalData.token}`
+        } : {})
+      },
       success: (res) => {
+        console.log('API响应成功:', res);
         if (res.statusCode === 200) {
-          const newPublications = res.data.data || [];
+          const responseData = res.data;
+          console.log('完整响应数据:', responseData);
+          
+          // 检查响应数据结构
+          let newPublications = [];
+          if (responseData && responseData.data) {
+            if (responseData.data.content) {
+              // 分页响应格式
+              newPublications = responseData.data.content;
+            } else if (Array.isArray(responseData.data)) {
+              // 数组响应格式
+              newPublications = responseData.data;
+            }
+          }
+          
+          console.log('解析后的会刊数据:', newPublications);
           this.setData({
             publications: reset ? newPublications : [...this.data.publications, ...newPublications],
             hasMore: newPublications.length === this.data.pageSize,
             page: this.data.page + 1
           });
+        } else {
+          console.error('API响应错误:', res);
+          wx.showToast({
+            title: `请求失败: ${res.statusCode}`,
+            icon: 'error'
+          });
         }
+      },
+      fail: (err) => {
+        console.error('API请求失败:', err);
+        console.error('错误详情:', JSON.stringify(err));
+        wx.showToast({
+          title: '网络请求失败',
+          icon: 'error'
+        });
       }
     });
   },
 
   selectYear(e) {
     const year = parseInt(e.currentTarget.dataset.year);
+    console.log('选择年份:', year);
     this.setData({ selectedYear: year });
     this.loadPublications(true);
   },

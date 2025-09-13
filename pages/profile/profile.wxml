@@ -1,17 +1,26 @@
 <view class="container">
   <!-- 个人信息卡片 -->
-  <view class="card" wx:if="{{userInfo}}">
+  <view class="card" wx:if="{{isLoggedIn || isViewingOther}}">
+    <!-- 信息完善提醒 (只有查看自己时显示) -->
+    <view class="profile-alert" wx:if="{{!isViewingOther && !isProfileComplete}}">
+      <view class="alert-content">
+        <text class="alert-text">📝 请完善您的个人信息</text>
+        <button class="btn-complete" bindtap="completeProfile">去完善</button>
+      </view>
+    </view>
+
     <view class="profile-header">
-      <image class="avatar-large" src="{{userInfo.avatar || '../../images/default-avatar.png'}}" mode="aspectFill"></image>
+      <image class="avatar-large" src="{{userInfo.avatarUrl || '../../images/default-avatar.png'}}" mode="aspectFill"></image>
       <view class="profile-info">
         <text class="name">{{userInfo.name || '未设置姓名'}}</text>
         <text class="mountain-name">山号：{{userInfo.mountainName || '未设置'}}</text>
         <view class="tags">
-          <text class="tag">{{userInfo.enrollmentYear}}级</text>
+          <text class="tag" wx:if="{{userInfo.enrollmentYear}}">{{userInfo.enrollmentYear}}级</text>
           <text class="tag" wx:if="{{userInfo.className}}">{{userInfo.className}}</text>
         </view>
       </view>
-      <button class="btn-edit" bindtap="editProfile">编辑</button>
+      <!-- 编辑按钮只有查看自己时显示 -->
+      <button class="btn-edit" bindtap="editProfile" wx:if="{{!isViewingOther}}">编辑</button>
     </view>
     
     <view class="profile-details">
@@ -19,21 +28,31 @@
         <text class="detail-label">当前工作</text>
         <text class="detail-value">{{userInfo.currentJob || '未设置'}}</text>
       </view>
-      <view class="detail-item">
-        <text class="detail-label">个人简介</text>
-        <text class="detail-value">{{userInfo.bio || '这个人很懒，什么都没写...'}}</text>
+      <view class="detail-item" wx:if="{{userInfo.bio}}">
+        <text class="detail-label">山路历程</text>
+        <text class="detail-value">{{userInfo.bio}}</text>
+      </view>
+      <view class="detail-item" wx:if="{{userInfo.phoneNumber}}">
+        <text class="detail-label">联系方式</text>
+        <text class="detail-value">{{userInfo.phoneNumber}}</text>
       </view>
     </view>
   </view>
 
   <!-- 登录提示 -->
-  <view class="card flex flex-center flex-column" wx:else>
-    <text class="text-muted mb-20">请先登录查看个人信息</text>
-    <button class="btn-primary" bindtap="handleLogin">微信登录</button>
+  <view class="card login-card" wx:else>
+    <view class="login-content">
+      <image class="login-logo" src="../../images/logo.png" mode="aspectFit"></image>
+      <text class="login-title">欢迎来到后山老诺</text>
+      <text class="login-subtitle">科学探险与野外生存协会(SENOL)会员平台</text>
+      <button class="btn-login" bindtap="handleLogin">
+        <text class="btn-text">微信登录</text>
+      </button>
+    </view>
   </view>
 
-  <!-- 我的活动 -->
-  <view class="card" wx:if="{{userInfo}}">
+  <!-- 我的活动 (只有查看自己时显示) -->
+  <view class="card" wx:if="{{isLoggedIn && !isViewingOther}}">
     <text class="title">我的活动</text>
     
     <view class="list-item" bindtap="viewMyPosts">
@@ -55,8 +74,8 @@
     </view>
   </view>
 
-  <!-- 设置菜单 -->
-  <view class="card" wx:if="{{userInfo}}">
+  <!-- 设置菜单 (只有查看自己时显示) -->
+  <view class="card" wx:if="{{isLoggedIn && !isViewingOther}}">
     <text class="title">设置</text>
     
     <view class="list-item" bindtap="changePassword">

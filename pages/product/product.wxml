@@ -1,0 +1,132 @@
+<view class="product-container">
+  <view wx:if="{{product}}">
+    <!-- 商品图片轮播 -->
+    <view class="image-section">
+      <swiper class="product-swiper" 
+              indicator-dots="{{product.images.length > 1}}"
+              indicator-color="rgba(255,255,255,0.5)"
+              indicator-active-color="white"
+              bindchange="onImageChange">
+        <swiper-item wx:for="{{product.images}}" wx:key="*this">
+          <image src="{{item}}" 
+                 mode="aspectFill" 
+                 bindtap="previewImage"
+                 data-url="{{item}}"></image>
+        </swiper-item>
+        <swiper-item wx:if="{{product.images.length === 0}}">
+          <image src="/images/default-product.png" mode="aspectFill"></image>
+        </swiper-item>
+      </swiper>
+      
+      <view class="image-indicator" wx:if="{{product.images.length > 1}}">
+        <text>{{currentImageIndex + 1}}/{{product.images.length}}</text>
+      </view>
+    </view>
+
+    <!-- 商品基本信息 -->
+    <view class="info-section">
+      <view class="price-row">
+        <text class="price">{{product.formattedPrice}}</text>
+        <view class="stock-info">
+          <text class="stock-text">库存 {{product.stockQuantity}}</text>
+          <text class="sales-text">已售 {{product.salesCount || 0}}</text>
+        </view>
+      </view>
+      
+      <text class="product-title">{{product.name}}</text>
+      <text class="product-subtitle">{{product.description}}</text>
+    </view>
+
+    <!-- 规格选择 -->
+    <view class="spec-section" wx:if="{{specifications && Object.keys(specifications).length > 0}}">
+      <view class="spec-title">选择规格</view>
+      <view class="spec-group" wx:for="{{specifications}}" wx:for-item="specValues" wx:for-index="specType" wx:key="specType">
+        <view class="spec-label">{{specType}}</view>
+        <view class="spec-options">
+          <view class="spec-option {{selectedSpecs[specType] === specValue ? 'selected' : ''}}"
+                wx:for="{{specValues}}" 
+                wx:for-item="specValue" 
+                wx:key="*this"
+                bindtap="selectSpec"
+                data-type="{{specType}}"
+                data-value="{{specValue}}">
+            <text>{{specValue}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 数量选择 -->
+    <view class="quantity-section">
+      <view class="quantity-title">数量</view>
+      <view class="quantity-controls">
+        <view class="quantity-btn {{quantity <= 1 ? 'disabled' : ''}}" bindtap="decreaseQuantity">-</view>
+        <text class="quantity-value">{{quantity}}</text>
+        <view class="quantity-btn {{quantity >= product.stockQuantity ? 'disabled' : ''}}" bindtap="increaseQuantity">+</view>
+      </view>
+    </view>
+
+    <!-- 商品详情 -->
+    <view class="detail-section">
+      <view class="detail-title">商品详情</view>
+      <text class="detail-content">{{product.description}}</text>
+    </view>
+  </view>
+
+  <!-- 底部操作栏 -->
+  <view class="bottom-actions" wx:if="{{product}}">
+    <view class="action-btn secondary" bindtap="addToCart">
+      <text class="btn-icon">🛒</text>
+      <text class="btn-text">加入购物车</text>
+    </view>
+    <view class="action-btn primary {{product.stockQuantity <= 0 ? 'disabled' : ''}}" bindtap="buyNow">
+      <text class="btn-text" wx:if="{{product.stockQuantity > 0}}">立即购买</text>
+      <text class="btn-text" wx:else>已售罄</text>
+    </view>
+  </view>
+
+  <!-- 规格选择弹窗 -->
+  <view class="spec-modal" wx:if="{{showSpecModal}}">
+    <view class="modal-mask" bindtap="hideSpecifications"></view>
+    <view class="modal-content">
+      <view class="modal-header">
+        <text class="modal-title">选择规格</text>
+        <view class="modal-close" bindtap="hideSpecifications">×</view>
+      </view>
+      
+      <view class="modal-product">
+        <image class="modal-image" src="{{product.images[0] || '/images/default-product.png'}}" mode="aspectFill"></image>
+        <view class="modal-info">
+          <text class="modal-price">{{product.formattedPrice}}</text>
+          <text class="modal-stock">库存 {{product.stockQuantity}}</text>
+        </view>
+      </view>
+
+      <view class="modal-specs">
+        <view class="spec-group" wx:for="{{specifications}}" wx:for-item="specValues" wx:for-index="specType" wx:key="specType">
+          <view class="spec-label">{{specType}}</view>
+          <view class="spec-options">
+            <view class="spec-option {{selectedSpecs[specType] === specValue ? 'selected' : ''}}"
+                  wx:for="{{specValues}}" 
+                  wx:for-item="specValue" 
+                  wx:key="*this"
+                  bindtap="selectSpec"
+                  data-type="{{specType}}"
+                  data-value="{{specValue}}">
+              <text>{{specValue}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="modal-actions">
+        <view class="modal-btn" bindtap="buyNow">确认购买</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading-container" wx:if="{{!product}}">
+    <text class="loading-text">加载中...</text>
+  </view>
+</view>

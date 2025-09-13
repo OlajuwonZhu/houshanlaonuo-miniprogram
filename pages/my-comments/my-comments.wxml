@@ -1,0 +1,59 @@
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="header">
+    <text class="title">我的评论</text>
+  </view>
+
+  <!-- 评论列表 -->
+  <view class="comments-list" wx:if="{{comments.length > 0}}">
+    <view class="comment-item" wx:for="{{comments}}" wx:key="id" wx:for-index="index">
+      <!-- 评论头部 -->
+      <view class="comment-header">
+        <view class="comment-info">
+          <text class="comment-time">{{item.timeAgo || item.createdAt}}</text>
+          <text class="post-title" wx:if="{{item.post && item.post.content}}">回复：{{item.post.content}}</text>
+        </view>
+        <view class="comment-actions">
+          <button class="action-btn" bindtap="viewPost" data-post-id="{{item.post.id}}">查看原帖</button>
+          <button class="action-btn delete" bindtap="deleteComment" data-id="{{item.id}}" data-index="{{index}}">删除</button>
+        </view>
+      </view>
+
+      <!-- 评论内容 -->
+      <view class="comment-content">
+        <text class="content-text">{{item.content}}</text>
+      </view>
+
+      <!-- 原帖预览 -->
+      <view class="post-preview" wx:if="{{item.post}}" bindtap="viewPost" data-post-id="{{item.post.id}}">
+        <view class="preview-header">
+          <text class="preview-author">{{item.post.user.name || item.post.user.mountainName || '匿名用户'}}</text>
+          <text class="preview-time">{{item.post.timeAgo || item.post.createdAt}}</text>
+        </view>
+        <text class="preview-content">{{item.post.content}}</text>
+        <view class="preview-stats">
+          <text class="stat">❤️ {{item.post.likeCount || 0}}</text>
+          <text class="stat">💬 {{item.post.commentCount || 0}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{comments.length === 0 && !loading}}">
+    <view class="empty-icon">💬</view>
+    <text class="empty-text">还没有发表任何评论</text>
+    <text class="empty-desc">去社区参与讨论吧</text>
+    <button class="btn-primary" bindtap="goToPublish">去评论</button>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading-more" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+
+  <!-- 没有更多 -->
+  <view class="no-more" wx:if="{{!hasMore && comments.length > 0}}">
+    <text>没有更多内容了</text>
+  </view>
+</view>

@@ -1,0 +1,163 @@
+<!--pages/profile-edit/profile-edit.wxml-->
+<view class="container">
+  <view class="header">
+    <text class="title">完善个人信息</text>
+    <text class="subtitle">请填写您的基本信息，带*为必填项</text>
+  </view>
+
+  <view class="form">
+    <!-- 头像设置 -->
+    <view class="form-item avatar-section">
+      <view class="label">
+        <text>头像</text>
+      </view>
+      <view class="avatar-container">
+        <image class="avatar-preview" 
+               src="{{userInfo.avatarUrl || '/images/default-avatar.png'}}" 
+               mode="aspectFill"></image>
+        <view class="avatar-actions">
+          <button class="avatar-btn" bindtap="chooseAvatar">上传头像</button>
+          <button class="avatar-btn secondary" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">使用微信头像</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 真实姓名 -->
+    <view class="form-item">
+      <view class="label">
+        <text class="required">*</text>
+        <text>真实姓名</text>
+      </view>
+      <input 
+        class="input" 
+        placeholder="请输入您的真实姓名"
+        value="{{userInfo.name}}"
+        data-field="name"
+        bindinput="onInputChange"
+        maxlength="20"
+      />
+    </view>
+
+    <!-- 山号 -->
+    <view class="form-item">
+      <view class="label">
+        <text class="required">*</text>
+        <text>山号</text>
+      </view>
+      <input 
+        class="input" 
+        placeholder="请输入您的山号"
+        value="{{userInfo.mountainName}}"
+        data-field="mountainName"
+        bindinput="onInputChange"
+        maxlength="20"
+      />
+    </view>
+
+    <!-- 入学年份 -->
+    <view class="form-item">
+      <view class="label">
+        <text class="required">*</text>
+        <text>入学年份</text>
+      </view>
+      <picker 
+        mode="selector" 
+        range="{{years}}" 
+        value="{{years.indexOf(userInfo.enrollmentYear)}}"
+        bindchange="onYearChange"
+      >
+        <view class="picker">
+          {{userInfo.enrollmentYear || '请选择入学年份'}}
+        </view>
+      </picker>
+    </view>
+
+    <!-- 班级 -->
+    <view class="form-item">
+      <view class="label">
+        <text>班级</text>
+      </view>
+      <input 
+        class="input" 
+        placeholder="如：地质工程2020级1班"
+        value="{{userInfo.className}}"
+        data-field="className"
+        bindinput="onInputChange"
+        maxlength="50"
+      />
+    </view>
+
+    <!-- 当前职业 -->
+    <view class="form-item">
+      <view class="label">
+        <text>当前职业</text>
+      </view>
+      <input 
+        class="input" 
+        placeholder="请输入您的当前职业"
+        value="{{userInfo.currentJob}}"
+        data-field="currentJob"
+        bindinput="onInputChange"
+        maxlength="100"
+      />
+    </view>
+
+    <!-- 手机号 -->
+    <view class="form-item">
+      <view class="label">
+        <text>手机号</text>
+      </view>
+      <input 
+        class="input" 
+        placeholder="请输入手机号"
+        value="{{userInfo.phoneNumber}}"
+        data-field="phoneNumber"
+        bindinput="onInputChange"
+        type="number"
+        maxlength="11"
+      />
+    </view>
+
+    <!-- 邮箱 -->
+    <view class="form-item">
+      <view class="label">
+        <text>邮箱</text>
+      </view>
+      <input 
+        class="input" 
+        placeholder="请输入邮箱地址"
+        value="{{userInfo.email}}"
+        data-field="email"
+        bindinput="onInputChange"
+        maxlength="50"
+      />
+    </view>
+
+    <!-- 山路历程 -->
+    <view class="form-item">
+      <view class="label">
+        <text>山路历程</text>
+      </view>
+      <textarea 
+        class="textarea" 
+        placeholder="分享您的山路历程、个人简介等（选填）"
+        value="{{userInfo.bio}}"
+        data-field="bio"
+        bindinput="onInputChange"
+        maxlength="500"
+        show-confirm-bar="{{false}}"
+      />
+    </view>
+  </view>
+
+  <!-- 提交按钮 -->
+  <view class="submit-section">
+    <button 
+      class="submit-btn {{isSubmitting ? 'disabled' : ''}}" 
+      bindtap="submitForm"
+      disabled="{{isSubmitting}}"
+    >
+      {{isSubmitting ? '保存中...' : '保存信息'}}
+    </button>
+  </view>
+</view>

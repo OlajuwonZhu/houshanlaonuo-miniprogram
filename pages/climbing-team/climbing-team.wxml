@@ -1,0 +1,139 @@
+<!--pages/climbing-team/climbing-team.wxml-->
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="card">
+    <text class="title">攀岩队专区</text>
+    <text class="text-muted">记录历年攀岩队的发展历程</text>
+  </view>
+
+  <!-- 年份筛选 -->
+  <view class="card">
+    <scroll-view class="year-scroll" scroll-x="true">
+      <view class="year-list">
+        <view class="year-item {{selectedYear === 0 ? 'active' : ''}}" 
+              bindtap="selectYear" data-year="0">
+          全部
+        </view>
+        <view class="year-item {{selectedYear === item ? 'active' : ''}}" 
+              wx:for="{{years}}" wx:key="*this"
+              bindtap="selectYear" data-year="{{item}}">
+          {{item}}年
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 攀岩队列表 -->
+  <view class="teams-container" bindtap="resetSwipe">
+    <view class="team-item" wx:for="{{climbingTeams}}" wx:key="id">
+      <!-- 滑动容器 -->
+      <view class="swipe-container" 
+            style="transform: translateX({{item.swipeOffset || 0}}rpx); transition: transform {{item.swiping ? '0s' : '0.3s'}} ease;"
+            bindtouchstart="onTouchStart" 
+            bindtouchmove="onTouchMove" 
+            bindtouchend="onTouchEnd"
+            data-index="{{index}}">
+        
+        <!-- 攀岩队卡片主体 -->
+        <view class="team-card">
+      <view class="team-header">
+        <view class="team-year">{{item.year}}年攀岩队</view>
+        <view class="member-count" wx:if="{{item.teamLeader}}">{{item.teamLeader}}</view>
+      </view>
+      
+      <view class="team-content">
+        <view class="team-info">
+          <view class="info-item" wx:if="{{item.teamLeader}}">
+            <text class="info-label">队长：</text>
+            <text class="info-value">{{item.teamLeader}}</text>
+          </view>
+          
+          <view class="info-item" wx:if="{{item.viceLeader}}">
+            <text class="info-label">副队长：</text>
+            <text class="info-value">{{item.viceLeader}}</text>
+          </view>
+          
+          <!-- 成员列表 -->
+          <view class="info-item" wx:if="{{item.members && item.members.length > 0}}">
+            <text class="info-label">成员：</text>
+            <view class="members-list">
+              <view class="member-item" wx:for="{{item.members}}" wx:for-item="member" wx:key="id"
+                    bindtap="goToProfile" data-user-id="{{member.id}}">
+                <image class="member-avatar" src="{{member.avatarUrl || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+                <text class="member-name">{{member.mountainName || member.name}}</text>
+              </view>
+            </view>
+          </view>
+          
+          <view class="info-item" wx:if="{{item.climbingRoutes}}">
+            <text class="info-label">攀登路线：</text>
+            <text class="info-value">{{item.climbingRoutes}}</text>
+          </view>
+          
+          <view class="info-item" wx:if="{{item.training}}">
+            <text class="info-label">训练情况：</text>
+            <text class="info-value">{{item.training}}</text>
+          </view>
+          
+          <view class="info-item" wx:if="{{item.competitions}}">
+            <text class="info-label">比赛情况：</text>
+            <text class="info-value">{{item.competitions}}</text>
+          </view>
+          
+          <view class="info-item" wx:if="{{item.equipment}}">
+            <text class="info-label">装备情况：</text>
+            <text class="info-value">{{item.equipment}}</text>
+          </view>
+          
+          <view class="info-item" wx:if="{{item.achievements}}">
+            <text class="info-label">主要成就：</text>
+            <text class="info-value">{{item.achievements}}</text>
+          </view>
+        </view>
+        
+        <text class="team-desc" wx:if="{{item.description}}">{{item.description}}</text>
+        
+        <!-- 图片展示 -->
+        <view class="team-images" wx:if="{{item.images && item.images.length > 0}}">
+          <image class="team-image" 
+                 wx:for="{{item.images}}" wx:for-item="img" wx:key="*this"
+                 src="{{img}}" mode="aspectFill"
+                 bindtap="previewImage" data-urls="{{item.images}}" data-current="{{img}}">
+          </image>
+        </view>
+        
+        <view class="team-meta">
+          <text class="text-muted">{{formatTime(item.createdAt)}}</text>
+        </view>
+      </view>
+        </view>
+      </view>
+      
+      <!-- 右滑显示的操作按钮 -->
+      <view class="swipe-actions" wx:if="{{item.canEdit}}">
+        <button class="action-btn edit-btn" bindtap="editClimbingTeam" data-id="{{item.id}}" data-index="{{index}}">
+          编辑
+        </button>
+        <button class="action-btn delete-btn" bindtap="deleteClimbingTeam" data-id="{{item.id}}" data-index="{{index}}">
+          删除
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{climbingTeams.length === 0}}">
+    <text class="empty-text">暂无攀岩队信息</text>
+    <text class="empty-desc">快来记录第一个攀岩队吧！</text>
+  </view>
+
+  <!-- 加载更多 -->
+  <view class="load-more" wx:if="{{hasMore && climbingTeams.length > 0}}">
+    <button class="btn-secondary" bindtap="loadMore">加载更多</button>
+  </view>
+
+  <!-- 添加按钮 -->
+  <view class="fab" wx:if="{{isLoggedIn}}" bindtap="addClimbingTeam">
+    <text class="fab-icon">+</text>
+  </view>
+</view>

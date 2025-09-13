@@ -1,0 +1,62 @@
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="header">
+    <text class="title">我的发布</text>
+  </view>
+
+  <!-- 发布列表 -->
+  <view class="posts-list" wx:if="{{posts.length > 0}}">
+    <view class="post-item" wx:for="{{posts}}" wx:key="id" wx:for-index="index">
+      <!-- 帖子头部 -->
+      <view class="post-header">
+        <view class="post-info">
+          <text class="post-time">{{item.timeAgo || item.createdAt}}</text>
+          <view class="post-stats">
+            <text class="stat">❤️ {{item.likeCount || 0}}</text>
+            <text class="stat">💬 {{item.commentCount || 0}}</text>
+          </view>
+        </view>
+        <view class="post-actions">
+          <button class="action-btn" bindtap="editPost" data-id="{{item.id}}" data-index="{{index}}">编辑</button>
+          <button class="action-btn delete" bindtap="deletePost" data-id="{{item.id}}" data-index="{{index}}">删除</button>
+        </view>
+      </view>
+
+      <!-- 帖子内容 -->
+      <view class="post-content" bindtap="viewPost" data-id="{{item.id}}">
+        <text class="content-text">{{item.content}}</text>
+        
+        <!-- 图片展示 -->
+        <view class="images-grid" wx:if="{{item.images && item.images.length > 0}}">
+          <view class="image-item" wx:for="{{item.images}}" wx:for-item="imageUrl" wx:key="*this">
+            <image 
+              src="{{imageUrl}}" 
+              mode="aspectFill" 
+              bindtap="previewImage" 
+              data-url="{{imageUrl}}" 
+              data-urls="{{item.images}}">
+            </image>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{posts.length === 0 && !loading}}">
+    <view class="empty-icon">📝</view>
+    <text class="empty-text">还没有发布任何内容</text>
+    <text class="empty-desc">去社区分享你的精彩时刻吧</text>
+    <button class="btn-primary" bindtap="goToPublish">发布动态</button>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading-more" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+
+  <!-- 没有更多 -->
+  <view class="no-more" wx:if="{{!hasMore && posts.length > 0}}">
+    <text>没有更多内容了</text>
+  </view>
+</view>

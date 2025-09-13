@@ -1,0 +1,104 @@
+<!--pages/department/department.wxml-->
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="page-header">
+    <text class="page-title">部门介绍</text>
+    <text class="page-subtitle">了解协会各部门职能与成员</text>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+
+  <!-- 部门详情页面 -->
+  <view class="department-detail" wx:if="{{selectedDepartment && !loading}}">
+    <view class="detail-header">
+      <view class="back-button" bindtap="backToList">
+        <text class="back-icon">←</text>
+        <text class="back-text">返回</text>
+      </view>
+    </view>
+
+    <view class="detail-card">
+      <view class="card-header">
+        <text class="department-name">{{selectedDepartment.departmentName}}</text>
+      </view>
+      
+      <view class="card-content">
+        <!-- 现任部长 -->
+        <view class="info-section" wx:if="{{selectedDepartment.currentHead}}">
+          <text class="section-title">现任部长</text>
+          <text class="section-content">{{selectedDepartment.currentHead}}</text>
+        </view>
+
+        <!-- 部门描述 -->
+        <view class="info-section" wx:if="{{selectedDepartment.description}}">
+          <text class="section-title">部门简介</text>
+          <text class="section-content">{{selectedDepartment.description}}</text>
+        </view>
+
+        <!-- 主要职责 -->
+        <view class="info-section" wx:if="{{selectedDepartment.responsibilities}}">
+          <text class="section-title">主要职责</text>
+          <text class="section-content">{{selectedDepartment.responsibilities}}</text>
+        </view>
+
+        <!-- 联系方式 -->
+        <view class="info-section" wx:if="{{selectedDepartment.contactInfo}}">
+          <text class="section-title">联系方式</text>
+          <text class="section-content">{{selectedDepartment.contactInfo}}</text>
+        </view>
+
+        <!-- 主要成就 -->
+        <view class="info-section" wx:if="{{selectedDepartment.achievements}}">
+          <text class="section-title">主要成就</text>
+          <text class="section-content">{{selectedDepartment.achievements}}</text>
+        </view>
+
+        <!-- 图片展示 -->
+        <view class="image-section" wx:if="{{selectedDepartment.imageUrls}}">
+          <text class="section-title">相关图片</text>
+          <view class="image-grid">
+            <image 
+              wx:for="{{JSON.parse(selectedDepartment.imageUrls || '[]')}}" 
+              wx:key="index"
+              src="{{item}}" 
+              class="department-image"
+              mode="aspectFill"
+              bindtap="previewImage"
+              data-url="{{item}}"
+            />
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 部门列表 -->
+  <view class="department-list" wx:if="{{!selectedDepartment && !loading}}">
+    <view class="department-grid">
+      <view class="department-item" 
+            wx:for="{{departments}}" 
+            wx:key="id"
+            bindtap="viewDepartmentDetail"
+            data-department="{{item}}">
+        <view class="item-icon">
+          <text class="icon-text">{{item.departmentName.substring(0, 2)}}</text>
+        </view>
+        <view class="item-content">
+          <text class="item-name">{{item.departmentName}}</text>
+          <text class="item-head" wx:if="{{item.currentHead}}">部长：{{item.currentHead}}</text>
+          <text class="item-description" wx:if="{{item.description}}">
+            {{item.description}}
+          </text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{!loading && departments.length === 0}}">
+    <text class="empty-text">暂无部门数据</text>
+  </view>
+</view>

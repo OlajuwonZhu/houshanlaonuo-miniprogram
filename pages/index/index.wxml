@@ -2,7 +2,7 @@
   <!-- 头部欢迎区域 -->
   <view class="card">
     <view class="flex flex-center flex-column">
-      <image class="logo" src="../../images/logo.png" mode="aspectFit"></image>
+      <image class="logo" src="../../images/logo.png.webp" mode="aspectFit"></image>
       <text class="title">后山老诺</text>
       <text class="subtitle">科学探险与野外生存协会</text>
       <text class="text-muted">SENOL Alumni Platform</text>
@@ -12,7 +12,7 @@
   <!-- 用户信息卡片 -->
   <view class="card" wx:if="{{userInfo}}">
     <view class="flex">
-      <image class="avatar" src="{{userInfo.avatar || '../../images/default-avatar.png'}}" mode="aspectFill"></image>
+      <image class="avatar" src="{{userInfo.avatarUrl || userInfo.avatar || '../../images/default-avatar.png'}}" mode="aspectFill"></image>
       <view class="ml-20 flex-column">
         <text class="subtitle">{{userInfo.name || '未设置姓名'}}</text>
         <text class="text-secondary">山号：{{userInfo.mountainName || '未设置'}}</text>
@@ -63,8 +63,32 @@
       </view>
     </view>
 
-    <view class="list-item" bindtap="navigateToAssociation">
+    <view class="list-item" bindtap="navigateToSecretariat">
+      <view class="list-item-icon">🏢</view>
+      <view class="list-item-content">
+        <view class="list-item-title">秘书处专区</view>
+        <view class="list-item-desc">1994-2025年秘书处信息</view>
+      </view>
+    </view>
+
+    <view class="list-item" bindtap="navigateToClimbingTeam">
+      <view class="list-item-icon">🧗</view>
+      <view class="list-item-content">
+        <view class="list-item-title">攀岩队专区</view>
+        <view class="list-item-desc">历年攀岩队情况</view>
+      </view>
+    </view>
+
+    <view class="list-item" bindtap="navigateToDepartment">
       <view class="list-item-icon">🏛️</view>
+      <view class="list-item-content">
+        <view class="list-item-title">部门介绍</view>
+        <view class="list-item-desc">办公室、野生部、环保部等</view>
+      </view>
+    </view>
+
+    <view class="list-item" bindtap="navigateToAssociation">
+      <view class="list-item-icon">🎖️</view>
       <view class="list-item-content">
         <view class="list-item-title">协会信息</view>
         <view class="list-item-desc">会旗、会徽、会歌、基金会</view>

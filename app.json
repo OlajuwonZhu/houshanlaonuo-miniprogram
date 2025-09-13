@@ -7,7 +7,18 @@
     "pages/freshmen/freshmen",
     "pages/summer/summer",
     "pages/association/association",
-    "pages/edit/edit"
+    "pages/edit/edit",
+    "pages/community/community",
+    "pages/mall/mall",
+    "pages/post/post",
+    "pages/product/product",
+    "pages/profile-edit/profile-edit",
+    "pages/user-detail/user-detail",
+    "pages/secretariat/secretariat",
+    "pages/climbing-team/climbing-team",
+    "pages/department/department",
+    "pages/my-posts/my-posts",
+    "pages/my-comments/my-comments"
   ],
   "window": {
     "backgroundTextStyle": "light",
@@ -17,34 +28,26 @@
     "backgroundColor": "#f8f8f8"
   },
   "tabBar": {
-    "color": "#666666",
-    "selectedColor": "#2E8B57",
-    "backgroundColor": "#ffffff",
+    "color": "#7A7E83",
+    "selectedColor": "#3cc51f",
     "borderStyle": "black",
+    "backgroundColor": "#ffffff",
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "首页",
-        "iconPath": "images/home.png",
-        "selectedIconPath": "images/home-active.png"
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/community/community",
+        "text": "社区"
+      },
+      {
+        "pagePath": "pages/mall/mall",
+        "text": "商城"
       },
       {
         "pagePath": "pages/profile/profile",
-        "text": "会员",
-        "iconPath": "images/profile.png",
-        "selectedIconPath": "images/profile-active.png"
-      },
-      {
-        "pagePath": "pages/history/history",
-        "text": "历史",
-        "iconPath": "images/history.png",
-        "selectedIconPath": "images/history-active.png"
-      },
-      {
-        "pagePath": "pages/association/association",
-        "text": "协会",
-        "iconPath": "images/association.png",
-        "selectedIconPath": "images/association-active.png"
+        "text": "我的"
       }
     ]
   },

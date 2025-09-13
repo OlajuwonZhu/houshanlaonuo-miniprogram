@@ -26,12 +26,55 @@
   margin-top: 20rpx;
 }
 
+.team-item {
+  position: relative;
+  margin-bottom: 20rpx;
+  overflow: hidden;
+  border-radius: 16rpx;
+}
+
+.swipe-container {
+  position: relative;
+  z-index: 2;
+}
+
 .team-card {
   background: white;
   border-radius: 16rpx;
-  margin-bottom: 20rpx;
   overflow: hidden;
   box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
+}
+
+/* 滑动操作按钮样式 */
+.swipe-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 120rpx;
+  display: flex;
+  flex-direction: column;
+  z-index: 1;
+}
+
+.action-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 24rpx;
+  font-weight: bold;
+  border: none;
+  border-radius: 0;
+}
+
+.edit-btn {
+  background: #2E8B57;
+}
+
+.delete-btn {
+  background: #ff4757;
 }
 
 .team-header {
@@ -190,4 +233,43 @@
   font-size: 60rpx;
   color: white;
   font-weight: bold;
+}
+
+/* 成员列表样式 */
+.members-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15rpx;
+  margin-top: 10rpx;
+}
+
+.member-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10rpx;
+  border-radius: 8rpx;
+  background: #f8f9fa;
+  min-width: 120rpx;
+}
+
+.member-item:active {
+  background: #e9ecef;
+}
+
+.member-avatar {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  margin-bottom: 8rpx;
+}
+
+.member-name {
+  font-size: 22rpx;
+  color: #333;
+  text-align: center;
+  max-width: 100rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
