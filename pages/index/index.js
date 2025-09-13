@@ -3,6 +3,7 @@ const app = getApp();
 Page({
   data: {
     userInfo: null,
+    logoSrc: '/images/logo.png',
     stats: {
       memberCount: 0,
       publicationCount: 0,
@@ -187,6 +188,23 @@ Page({
   navigateToAssociation() {
     wx.navigateTo({
       url: '/pages/association/association'
+    });
+  },
+
+  onLogoError(e) {
+    console.error('Logo加载失败:', e);
+    console.log('尝试加载备用logo');
+    // 尝试多个备用方案
+    const fallbackLogos = [
+      '/images/logo.png',
+      '/images/default-avatar.png',
+      '../../images/logo.png.webp',
+      '../../images/default-avatar.png'
+    ];
+    
+    // 尝试第一个备用logo
+    this.setData({
+      logoSrc: fallbackLogos[0]
     });
   }
 });

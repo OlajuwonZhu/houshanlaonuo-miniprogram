@@ -42,7 +42,7 @@
   <!-- 登录提示 -->
   <view class="card login-card" wx:else>
     <view class="login-content">
-      <image class="login-logo" src="../../images/logo.png" mode="aspectFit"></image>
+      <image class="login-logo" src="/images/logo.png" mode="aspectFit"></image>
       <text class="login-title">欢迎来到后山老诺</text>
       <text class="login-subtitle">科学探险与野外生存协会(SENOL)会员平台</text>
       <button class="btn-login" bindtap="handleLogin">

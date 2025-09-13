@@ -2,7 +2,7 @@
   <!-- 头部欢迎区域 -->
   <view class="card">
     <view class="flex flex-center flex-column">
-      <image class="logo" src="../../images/logo.png.webp" mode="aspectFit"></image>
+      <image class="logo" src="{{logoSrc}}" mode="aspectFit" binderror="onLogoError"></image>
       <text class="title">后山老诺</text>
       <text class="subtitle">科学探险与野外生存协会</text>
       <text class="text-muted">SENOL Alumni Platform</text>
