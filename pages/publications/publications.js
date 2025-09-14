@@ -222,15 +222,62 @@ Page({
 
   previewPublication(e) {
     const url = e.currentTarget.dataset.url;
-    wx.showModal({
-      title: '提示',
-      content: '是否要在浏览器中预览PDF？',
+    console.log('预览PDF:', url);
+    
+    if (!url) {
+      wx.showToast({
+        title: 'PDF链接无效',
+        icon: 'none'
+      });
+      return;
+    }
+
+    wx.showLoading({
+      title: '准备预览...'
+    });
+
+    // 先下载文件到本地临时目录
+    wx.downloadFile({
+      url: url,
       success: (res) => {
-        if (res.confirm) {
-          wx.navigateTo({
-            url: `/pages/webview/webview?url=${encodeURIComponent(url)}`
+        console.log('PDF下载成功:', res);
+        wx.hideLoading();
+        
+        if (res.statusCode === 200) {
+          // 使用微信小程序原生PDF预览
+          wx.openDocument({
+            filePath: res.tempFilePath,
+            fileType: 'pdf',
+            success: () => {
+              console.log('PDF预览成功');
+            },
+            fail: (err) => {
+              console.error('PDF预览失败:', err);
+              wx.showModal({
+                title: '预览失败',
+                content: '无法预览PDF文件，是否下载到本地？',
+                success: (modalRes) => {
+                  if (modalRes.confirm) {
+                    this.downloadPublication(e);
+                  }
+                }
+              });
+            }
+          });
+        } else {
+          wx.showToast({
+            title: '文件下载失败',
+            icon: 'none'
           });
         }
+      },
+      fail: (err) => {
+        console.error('PDF下载失败:', err);
+        wx.hideLoading();
+        wx.showToast({
+          title: '网络错误，请重试',
+          icon: 'none'
+        });
       }
     });
   },
