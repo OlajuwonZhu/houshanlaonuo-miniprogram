@@ -77,17 +77,30 @@ Page({
             post.timeAgo = this.formatTime(post.createdAt);
           });
 
-          this.setData({
-            posts: reset ? newPosts : [...this.data.posts, ...newPosts],
-            hasMore: newPosts.length === this.data.pageSize,
-            page: reset ? 2 : this.data.page + 1,
-            loading: false,
-            refreshing: false
-          });
+          // 装饰点赞用户信息并渲染
+          this.decoratePostsWithLikers(newPosts).then((decorated) => {
+            this.setData({
+              posts: reset ? decorated : [...this.data.posts, ...decorated],
+              hasMore: newPosts.length === this.data.pageSize,
+              page: reset ? 2 : this.data.page + 1,
+              loading: false,
+              refreshing: false
+            });
 
-          if (reset) {
-            wx.stopPullDownRefresh();
-          }
+            if (reset) {
+              wx.stopPullDownRefresh();
+            }
+          }).catch(err => {
+            console.error('获取点赞用户失败:', err);
+            // 即使失败也渲染基本帖子
+            this.setData({
+              posts: reset ? newPosts : [...this.data.posts, ...newPosts],
+              hasMore: newPosts.length === this.data.pageSize,
+              page: reset ? 2 : this.data.page + 1,
+              loading: false,
+              refreshing: false
+            });
+          });
         }
       },
       fail: (err) => {
@@ -121,10 +134,19 @@ Page({
   toggleLike(e) {
     const postId = e.currentTarget.dataset.id;
     const index = e.currentTarget.dataset.index;
+    const token = app.globalData.token || wx.getStorageSync('token');
+
+    if (!token) {
+      wx.showToast({ title: '请先登录', icon: 'none' });
+      return;
+    }
 
     wx.request({
       url: `${app.globalData.baseUrl}/posts/${postId}/like`,
       method: 'POST',
+      header: {
+        'Authorization': `Bearer ${token}`
+      },
       success: (res) => {
         if (res.statusCode === 200 && res.data.code === 200) {
           const isLiked = res.data.data;
@@ -133,11 +155,24 @@ Page({
           if (isLiked) {
             posts[index].likeCount++;
             posts[index].isLiked = true;
+            // 将当前用户加入点赞列表
+            const me = app.globalData.userInfo || {};
+            if (!posts[index].likers) posts[index].likers = [];
+            const exists = posts[index].likers.find(l => l.userId === me.id);
+            if (!exists && me.id) {
+              posts[index].likers.unshift({ userId: me.id, mountainName: me.mountainName || me.name || '匿名' });
+            }
           } else {
             posts[index].likeCount--;
             posts[index].isLiked = false;
+            // 将当前用户从点赞列表移除
+            const me = app.globalData.userInfo || {};
+            if (posts[index].likers && me.id) {
+              posts[index].likers = posts[index].likers.filter(l => l.userId !== me.id);
+            }
           }
-          
+          // 更新展示文案
+          posts[index].likeDisplay = this.formatLikeDisplay(posts[index].likers || []);
           this.setData({ posts });
         }
       },
@@ -219,6 +254,51 @@ Page({
     }).filter(url => url && url.trim() !== '' && url !== 'null');
     console.log('转换后的URLs:', convertedUrls);
     return convertedUrls;
+  },
+
+  // 批量获取帖子点赞用户并装饰帖子
+  decoratePostsWithLikers(posts) {
+    return new Promise((resolve, reject) => {
+      if (!posts || posts.length === 0) return resolve([]);
+      const ids = posts.map(p => p.id).join(',');
+      wx.request({
+        url: `${app.globalData.baseUrl}/posts/likers`,
+        method: 'GET',
+        data: { ids },
+        success: (res) => {
+          if (res.statusCode === 200 && res.data.code === 200) {
+            const map = res.data.data || {};
+            const me = app.globalData.userInfo || {};
+            const decorated = posts.map(p => {
+              const likers = map[p.id] || [];
+              p.likers = likers;
+              p.likeCount = Array.isArray(likers) ? likers.length : (p.likeCount || 0);
+              p.likeDisplay = this.formatLikeDisplay(likers);
+              p.isLiked = !!(me && me.id && likers.some(l => l.userId === me.id));
+              return p;
+            });
+            resolve(decorated);
+          } else {
+            reject(new Error(res.data.message || '接口返回错误'));
+          }
+        },
+        fail: reject
+      });
+    });
+  },
+
+  // 生成朋友圈风格的点赞展示文案
+  formatLikeDisplay(likers) {
+    if (!likers || likers.length === 0) return '';
+    const names = likers
+      .map(l => l && (l.mountainName || '').trim())
+      .filter(n => n && n !== '')
+      .slice(0, 3);
+    const total = likers.length;
+    if (total <= 3) {
+      return `${names.join('，')}觉得很赞`;
+    }
+    return `${names.join('，')}等${total}人觉得很赞`;
   },
 
   // 图片加载成功回调

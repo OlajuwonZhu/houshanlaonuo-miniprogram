@@ -187,6 +187,13 @@
   color: #666;
 }
 
+/* 点赞用户展示 */
+.likers {
+  display: flex;
+  align-items: center;
+  padding: 10rpx 0 6rpx;
+}
+
 .comments-section {
   background: white;
   padding: 30rpx;

@@ -191,6 +191,40 @@ Page({
     });
   },
 
+  // 跳转到会员列表
+  navigateToMembers() {
+    wx.navigateTo({
+      url: '/pages/members/members'
+    });
+  },
+
+  // 打开工信部备案链接
+  openICP() {
+    const url = 'https://beian.miit.gov.cn/';
+    // 优先使用内置 web-view 页面打开
+    try {
+      wx.navigateTo({
+        url: `/pages/webview/webview?url=${encodeURIComponent(url)}`,
+        fail: () => {
+          // 如果业务域名未配置，降级为复制链接
+          wx.setClipboardData({
+            data: url,
+            success: () => {
+              wx.showToast({ title: '链接已复制，请在浏览器中打开', icon: 'none' });
+            }
+          });
+        }
+      });
+    } catch (e) {
+      wx.setClipboardData({
+        data: url,
+        success: () => {
+          wx.showToast({ title: '链接已复制，请在浏览器中打开', icon: 'none' });
+        }
+      });
+    }
+  },
+
   onLogoError(e) {
     console.error('Logo加载失败:', e);
     console.log('尝试加载备用logo');

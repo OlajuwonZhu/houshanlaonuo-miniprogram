@@ -19,6 +19,20 @@ Page({
     loadingComments: false
   },
 
+  // 生成朋友圈风格的点赞展示文案
+  formatLikeDisplay(likers) {
+    if (!likers || likers.length === 0) return '';
+    const names = likers
+      .map(l => l && (l.mountainName || '').trim())
+      .filter(n => n && n !== '')
+      .slice(0, 3);
+    const total = likers.length;
+    if (total <= 3) {
+      return `${names.join('，')}觉得很赞`;
+    }
+    return `${names.join('，')}等${total}人觉得很赞`;
+  },
+
   onLoad(options) {
     if (options.postId && options.mode === 'comment') {
       this.setData({
@@ -205,6 +219,27 @@ Page({
             post.images = [];
           }
           post.timeAgo = this.formatTime(post.createdAt);
+          this.setData({ post });
+
+          // 获取点赞用户
+          this.fetchLikers();
+        }
+      }
+    });
+  },
+
+  // 获取点赞用户
+  fetchLikers() {
+    wx.request({
+      url: `${app.globalData.baseUrl}/posts/${this.data.postId}/likers`,
+      method: 'GET',
+      success: (res) => {
+        if (res.statusCode === 200 && res.data.code === 200) {
+          const likers = res.data.data || [];
+          const post = this.data.post || {};
+          post.likers = likers;
+          post.likeCount = likers.length;
+          post.likeDisplay = this.formatLikeDisplay(likers);
           this.setData({ post });
         }
       }

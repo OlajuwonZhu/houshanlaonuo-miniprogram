@@ -100,7 +100,7 @@
   <view class="card">
     <text class="title">数据统计</text>
     <view class="flex flex-between">
-      <view class="flex-column flex-center">
+      <view class="flex-column flex-center" bindtap="navigateToMembers">
         <text class="subtitle text-primary">{{stats.memberCount || 0}}</text>
         <text class="text-muted">注册会员</text>
       </view>
@@ -113,5 +113,10 @@
         <text class="text-muted">历史事件</text>
       </view>
     </view>
+  </view>
+
+  <!-- 底部备案信息 -->
+  <view class="icp-footer">
+    <text class="icp-link" bindtap="openICP">ICP备案号：粤ICP备2025468677号-2</text>
   </view>
 </view>

@@ -1,0 +1,28 @@
+<view class="container">
+  <view class="card">
+    <text class="title">注册会员</text>
+    <text class="text-muted">点击条目查看会员资料</text>
+  </view>
+
+  <view class="card" wx:if="{{loading}}">
+    <text class="text-muted">加载中...</text>
+  </view>
+
+  <view class="card" wx:if="{{!loading && users.length === 0}}">
+    <text class="text-muted">暂无注册会员</text>
+  </view>
+
+  <view class="card" wx:if="{{!loading && users.length > 0}}">
+    <view class="user-list">
+      <block wx:for="{{users}}" wx:key="id">
+        <view class="user-item" data-user-id="{{item.id}}" bindtap="openProfile">
+          <image class="avatar" src="{{item.avatarUrl || '../../images/default-avatar.png'}}" mode="aspectFill"></image>
+          <view class="info">
+            <text class="name">{{item.name || '未设置姓名'}}</text>
+            <text class="meta">{{item.mountainName || '未设置山号'}} · {{item.enrollmentYear || '未设置年份'}}级</text>
+          </view>
+        </view>
+      </block>
+    </view>
+  </view>
+</view>

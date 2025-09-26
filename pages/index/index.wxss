@@ -27,3 +27,11 @@
   color: #666;
   margin-top: 8rpx;
 }
+
+/* ICP 备案信息 */
+.icp-footer {
+  margin: 30rpx 0 60rpx;
+  text-align: center;
+  color: #999;
+  font-size: 22rpx;
+}

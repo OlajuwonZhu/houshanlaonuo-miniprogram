@@ -148,6 +148,24 @@
   font-weight: bold;
 }
 
+/* 点赞用户展示 */
+.likers {
+  display: flex;
+  align-items: center;
+  padding: 10rpx 0 6rpx;
+}
+
+.like-icon {
+  color: #ff6b6b;
+  font-size: 28rpx;
+  margin-right: 10rpx;
+}
+
+.like-text {
+  color: #666;
+  font-size: 26rpx;
+}
+
 /* 单张图片时的样式 */
 .images-grid .image-item:only-child {
   width: 400rpx;

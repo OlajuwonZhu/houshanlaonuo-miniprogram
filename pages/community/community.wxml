@@ -54,6 +54,12 @@
         </view>
       </view>
 
+      <!-- 点赞用户展示 -->
+      <view class="likers" wx:if="{{item.likers && item.likers.length > 0}}">
+        <text class="like-icon">❤️</text>
+        <text class="like-text">{{item.likeDisplay}}</text>
+      </view>
+
       <!-- 互动按钮 -->
       <view class="post-actions">
         <view class="action-btn" bindtap="toggleLike" data-id="{{item.id}}" data-index="{{index}}">

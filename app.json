@@ -17,6 +17,8 @@
     "pages/secretariat/secretariat",
     "pages/climbing-team/climbing-team",
     "pages/department/department",
+    "pages/members/members",
+    "pages/webview/webview",
     "pages/my-posts/my-posts",
     "pages/my-comments/my-comments"
   ],

@@ -61,6 +61,11 @@
       </view>
     </view>
 
+    <!-- 点赞用户展示 -->
+    <view class="likers" wx:if="{{post.likers && post.likers.length > 0}}">
+      <text class="stat-item">❤️ {{post.likeDisplay}}</text>
+    </view>
+
     <view class="post-stats">
       <text class="stat-item">❤️ {{post.likeCount || 0}}</text>
       <text class="stat-item">💬 {{post.commentCount || 0}}</text>
