@@ -3,8 +3,8 @@ App({
     userInfo: null,
     token: null,
     isLoggedIn: false,
-    baseUrl: 'https://houshanlaonuo.cloud/api'
-    // baseUrl: 'http://192.168.31.46:8080/api'
+    // baseUrl: 'https://houshanlaonuo.cloud/api'
+    baseUrl: 'http://192.168.31.46:8080/api'
   },
   appId: 'wxf8c903a46e471c2f',
 

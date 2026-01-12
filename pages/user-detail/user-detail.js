@@ -62,7 +62,9 @@ Page({
         const userInfo = data.userInfo;
         
         // 处理头像URL
-        if (userInfo.avatarUrl && !userInfo.avatarUrl.startsWith('http')) {
+        if (!userInfo.avatarUrl || /^wxfile:\/\//i.test(userInfo.avatarUrl)) {
+          userInfo.avatarUrl = '../../images/default-avatar.png';
+        } else if (!/^https?:\/\//i.test(userInfo.avatarUrl)) {
           userInfo.avatarUrl = `${app.globalData.baseUrl.replace('/api', '')}${userInfo.avatarUrl}`;
         }
 

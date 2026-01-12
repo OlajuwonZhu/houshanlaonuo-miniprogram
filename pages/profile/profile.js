@@ -70,10 +70,10 @@ Page({
       });
       
       if (response.code === 200) {
-        this.setData({
-          userInfo: response.data
-        });
-        app.globalData.userInfo = response.data;
+        const u = response.data || {};
+        u.avatarUrl = this.normalizeAvatar(u.avatarUrl);
+        this.setData({ userInfo: u });
+        app.globalData.userInfo = u;
         this.loadUserStats();
       }
     } catch (error) {
@@ -131,10 +131,7 @@ Page({
       success: (res) => {
         if (res.statusCode === 200 && res.data.code === 200) {
           const userInfo = res.data.data;
-          // 处理头像URL
-          if (userInfo.avatarUrl && !userInfo.avatarUrl.startsWith('http')) {
-            userInfo.avatarUrl = `${app.globalData.baseUrl.replace('/api', '')}${userInfo.avatarUrl}`;
-          }
+          userInfo.avatarUrl = this.normalizeAvatar(userInfo.avatarUrl);
           this.setData({
             userInfo: userInfo
           });
@@ -153,6 +150,15 @@ Page({
         });
       }
     });
+  },
+
+  // 头像URL规范化
+  normalizeAvatar(url) {
+    if (!url) return '/images/default-avatar.png';
+    if (/^wxfile:\/\//i.test(url)) return '/images/default-avatar.png';
+    if (/^https?:\/\//i.test(url)) return url;
+    if (url.startsWith('/')) return `${app.globalData.baseUrl.replace('/api', '')}${url}`;
+    return '/images/default-avatar.png';
   },
 
   loadUserStats() {

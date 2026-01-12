@@ -1,5 +1,5 @@
 <!-- 发布帖子模式 -->
-<view class="post-container" wx:if="{{mode === 'publish'}}">
+<view class="post-container" wx:if="{{mode === 'publish'}}" style="padding-top: {{navPaddingTop}}px;">
   <!-- 顶部导航 -->
   <view class="nav-bar">
     <view class="nav-title">发布动态</view>

@@ -213,15 +213,48 @@ Page({
   onChooseAvatar(e) {
     const { avatarUrl } = e.detail;
     console.log('选择的微信头像URL:', avatarUrl);
-    
-    this.setData({
-      'userInfo.avatarUrl': avatarUrl
-    });
-    
-    wx.showToast({
-      title: '已设置微信头像',
-      icon: 'success'
-    });
+
+    // 如果是本地临时路径（wxfile://），直接上传到后端 /upload/avatar
+    if (/^wxfile:\/\//i.test(avatarUrl)) {
+      this.uploadAvatar(avatarUrl);
+      return;
+    }
+
+    // 如果是远端http(s)头像（如微信头像CDN），调用后端抓取上传接口 /upload/fetch-avatar
+    if (/^https?:\/\//i.test(avatarUrl)) {
+      wx.showLoading({ title: '同步头像中...' });
+      wx.request({
+        url: `${app.globalData.baseUrl}/upload/fetch-avatar`,
+        method: 'POST',
+        data: { url: avatarUrl },
+        header: {
+          'Authorization': `Bearer ${app.globalData.token}`,
+          'content-type': 'application/json'
+        },
+        success: (res) => {
+          wx.hideLoading();
+          if (res.statusCode === 200 && res.data && res.data.code === 200) {
+            let finalUrl = res.data.data;
+            if (finalUrl && finalUrl.startsWith('/api/files/')) {
+              finalUrl = `${app.globalData.baseUrl.replace('/api', '')}${finalUrl}`;
+            }
+            this.setData({ 'userInfo.avatarUrl': finalUrl });
+            wx.showToast({ title: '头像已同步', icon: 'success' });
+          } else {
+            wx.showToast({ title: res.data?.message || '同步失败', icon: 'none' });
+          }
+        },
+        fail: (err) => {
+          wx.hideLoading();
+          console.error('fetch-avatar失败:', err);
+          wx.showToast({ title: '网络错误', icon: 'none' });
+        }
+      });
+      return;
+    }
+
+    // 其他情况，回退提示
+    wx.showToast({ title: '头像来源不支持，请重新选择', icon: 'none' });
   },
 
   // 保留旧方法以防兼容性问题

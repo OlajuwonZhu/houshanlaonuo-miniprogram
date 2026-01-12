@@ -8,6 +8,7 @@ Page({
     images: [],
     maxImages: 9,
     publishing: false,
+    navPaddingTop: 88,
     
     // 评论相关
     post: null,
@@ -34,6 +35,25 @@ Page({
   },
 
   onLoad(options) {
+    // 计算顶部安全间距，确保自定义导航不与胶囊（返回/更多）重叠
+    try {
+      const info = wx.getSystemInfoSync();
+      const capsule = wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null;
+      let paddingTop = 0;
+      if (capsule && info && info.statusBarHeight) {
+        const gap = capsule.top - info.statusBarHeight; // 胶囊与状态栏间隙
+        const navBarHeight = gap * 2 + capsule.height; // 常规自定义导航栏高度算法
+        paddingTop = info.statusBarHeight + navBarHeight + 8; // 再加一点缓冲，避免边缘遮挡
+      } else if (info) {
+        // 兜底：状态栏 + 固定导航高度（约44）+ 缓冲
+        paddingTop = (info.statusBarHeight || 20) + 44 + 8;
+      } else {
+        paddingTop = 88; // 最兜底
+      }
+      this.setData({ navPaddingTop: paddingTop });
+    } catch (e) {
+      // 忽略计算失败
+    }
     if (options.postId && options.mode === 'comment') {
       this.setData({
         mode: 'comment',

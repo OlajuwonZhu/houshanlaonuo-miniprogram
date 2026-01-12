@@ -29,18 +29,22 @@ Page({
           const list = res.data.data || res.data; // 兼容两种响应结构
           const processed = (list || []).map(u => {
             let avatar = u.avatarUrl;
-            if (avatar) {
-              if (!/^https?:\/\//i.test(avatar)) {
-                // 转为完整URL
-                avatar = `${app.globalData.baseUrl.replace('/api', '')}${avatar}`;
-              }
+            if (!avatar || /^wxfile:\/\//i.test(avatar)) {
+              // 无头像或本地临时路径，使用默认头像
+              avatar = '../../images/default-avatar.png';
+            } else if (/^https?:\/\//i.test(avatar)) {
+              // 已是公网URL，直接使用
+              avatar = avatar;
+            } else if (avatar.startsWith('/api/')) {
+              // 服务器相对路径，拼接为完整URL
+              avatar = `${app.globalData.baseUrl.replace('/api', '')}${avatar}`;
+            } else if (avatar.startsWith('/')) {
+              avatar = `${app.globalData.baseUrl.replace('/api', '')}${avatar}`;
             } else {
+              // 其他未知情况，回退默认头像
               avatar = '../../images/default-avatar.png';
             }
-            return {
-              ...u,
-              avatarUrl: avatar
-            };
+            return { ...u, avatarUrl: avatar };
           });
           this.setData({ users: processed });
         } else {

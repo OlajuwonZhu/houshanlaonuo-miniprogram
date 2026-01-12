@@ -74,6 +74,10 @@ Page({
   // 转换为完整URL
   convertToFullUrl(url) {
     if (!url) return url;
+    // 忽略本机临时路径，返回默认头像
+    if (/^wxfile:\/\//i.test(url)) {
+      return '/images/default-avatar.png';
+    }
     
     if (url.startsWith('/api/files/')) {
       const systemInfo = wx.getSystemInfoSync();
