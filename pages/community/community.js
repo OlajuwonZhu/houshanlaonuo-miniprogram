@@ -1,188 +1,367 @@
-const app = getApp()
+const app = getApp();
+const api = require('../../utils/api');
 
 Page({
   data: {
+    activeTab: 0,
     posts: [],
+    groups: [],
     page: 1,
     pageSize: 10,
     hasMore: true,
     loading: false,
-    refreshing: false
+    groupsLoading: false,
+    refreshing: false,
+    searchKeyword: '',
+    cityFilter: '全部',
+    cities: ['全部', '广东', '杭州', '成都'],
+    groupsPage: 0,
+    groupsSize: 10,
+    groupsHasMore: true,
+    groupsEnabled: true
   },
 
-  onLoad() {
-    this.loadPosts(true);
-  },
-
-  onShow() {
-    // 每次显示页面时刷新数据
-    this.loadPosts(true);
-  },
-
-  onPullDownRefresh() {
-    this.refreshPosts();
-  },
-
-  onReachBottom() {
-    if (this.data.hasMore && !this.data.loading) {
-      this.loadPosts(false);
+  // 批量获取新加载帖子的点赞用户并更新展示
+  async prefetchLikers(baseIndex, newPosts) {
+    try {
+      const tasks = (newPosts || []).map((p, i) =>
+        api.get(`/posts/${p.id}/likers`).then(res => {
+          if (res && res.code === 200) {
+            const likers = res.data || [];
+            const likeDisplay = this.formatLikeDisplay(likers);
+            const idx = baseIndex + i;
+            const pathDisplay = `posts[${idx}].likeDisplay`;
+            const pathCount = `posts[${idx}].likeCount`;
+            this.setData({ [pathDisplay]: likeDisplay, [pathCount]: likers.length });
+          }
+        }).catch(() => {})
+      );
+      await Promise.all(tasks);
+    } catch (e) {
+      // 忽略批量错误
     }
   },
 
-  // 加载帖子列表
-  loadPosts(reset = false) {
-    if (this.data.loading) return;
+  onLoad() {
+    console.log('Community page loading...');
+    this.loadFeatureFlags();
+    this.loadPosts(true);
+    // 预取小组列表，避免初次进入页面没有任何请求
+    this.loadGroups();
+  },
 
-    this.setData({ loading: true });
+  async loadFeatureFlags() {
+    try {
+      // 暂时跳过 feature flags 加载，避免页面空白
+      this.setData({ groupsEnabled: true });
+      console.log('Feature flags loaded');
+    } catch (e) {
+      console.error('Feature flags error:', e);
+    }
+  },
 
-    const page = reset ? 0 : this.data.page - 1;
+  switchTab(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    console.log('=== FINAL VERSION switchTab called ===');
+    console.log('Switching to tab:', index);
+    console.log('Current activeTab:', this.data.activeTab);
+    console.log('Current groups array:', this.data.groups);
+    console.log('Groups length:', this.data.groups.length);
+    console.log('Groups type:', typeof this.data.groups);
+    console.log('Event object:', e);
+    
+    this.setData({ activeTab: index });
+    
+    console.log('After setData, activeTab:', this.data.activeTab);
+    
+    if (index === 1) {
+      console.log('*** SWITCHING TO GROUPS TAB - FINAL VERSION ***');
+      console.log('About to call loadGroups...');
+      // 直接加载小组
+      this.loadGroups();
+    } else {
+      console.log('Not loading groups. Tab:', index, 'Groups length:', this.data.groups.length);
+    }
+  },
 
-    wx.request({
-      url: `${app.globalData.baseUrl}/posts`,
-      method: 'GET',
-      data: {
-        page: page,
-        size: this.data.pageSize
+  onSearchInput(e) {
+    this.setData({ searchKeyword: e.detail.value });
+  },
+
+  onCityFilter(e) {
+    const city = e.currentTarget.dataset.city;
+    this.setData({ cityFilter: city, groupsPage: 0, groups: [], groupsHasMore: true });
+    this.loadGroups();
+  },
+
+  async loadGroups() {
+    if (this.data.groupsLoading || !this.data.groupsHasMore) return;
+    this.setData({ groupsLoading: true });
+    console.log('=== loadGroups called ===');
+    console.log('Loading groups with params:', {
+      q: this.data.searchKeyword,
+      city: this.data.cityFilter === '全部' ? '' : this.data.cityFilter,
+      page: this.data.groupsPage,
+      size: this.data.groupsSize
+    });
+    
+    try {
+      const params = {
+        q: this.data.searchKeyword,
+        city: this.data.cityFilter === '全部' ? '' : this.data.cityFilter,
+        page: this.data.groupsPage,
+        size: this.data.groupsSize
+      };
+      // 直接调用通用 GET，避免命名空间引用异常
+      console.log('Calling /groups with params:', params);
+      const res = await api.get('/groups', params);
+      console.log('Groups API response:', res);
+      
+      if (res && res.code === 200) {
+        const d = res.data || {};
+        const newGroups = d.items || d.content || [];
+        const updated = this.data.groupsPage === 0 ? newGroups : [...this.data.groups, ...newGroups];
+        const hasMore = typeof d.last === 'boolean' ? !d.last : (newGroups.length === this.data.groupsSize);
+        this.setData({
+          groups: updated,
+          groupsHasMore: hasMore,
+          groupsPage: this.data.groupsPage + 1
+        });
+        console.log('Groups loaded successfully:', updated.length);
+      } else {
+        console.log('Groups API error:', res);
+        // 显示空状态并提示
+        this.setData({
+          groupsHasMore: false
+        });
+        wx.showToast({ title: '加载小组失败', icon: 'none' });
+      }
+    } catch (e) {
+      console.error('加载小组失败:', e);
+      // 显示空状态并提示
+      this.setData({
+        groupsHasMore: false
+      });
+      wx.showToast({ title: '网络错误，加载小组失败', icon: 'none' });
+    } finally {
+      this.setData({ groupsLoading: false });
+    }
+  },
+
+  loadMockGroups() {
+    console.log('=== loadMockGroups called ===');
+    const mockGroups = [
+      {
+        id: 1,
+        name: '广东小组',
+        slug: 'guangdong',
+        city: '广东',
+        description: '广东地区的小组，欢迎大家加入',
+        coverImageUrl: '',
+        joinPolicy: 'APPROVAL_REQUIRED',
+        memberCount: 25,
+        maxMembers: 50
       },
-      success: (res) => {
-        if (res.statusCode === 200 && res.data.code === 200) {
-          const responseData = res.data.data;
-          const newPosts = responseData.content || [];
-          
-          // 处理帖子数据
-          newPosts.forEach(post => {
-            // 处理图片
-            if (post.imageUrls) {
-              try {
-                const imageUrls = JSON.parse(post.imageUrls);
-                post.images = this.convertToFullUrls(imageUrls);
-              } catch (e) {
-                console.error('解析图片URLs失败:', post.imageUrls, e);
-                post.images = [];
-              }
-            } else {
+      {
+        id: 2,
+        name: '杭州小组',
+        slug: 'hangzhou',
+        city: '杭州',
+        description: '杭州地区的小组，定期组织活动',
+        coverImageUrl: '',
+        joinPolicy: 'APPROVAL_REQUIRED',
+        memberCount: 18,
+        maxMembers: 40
+      },
+      {
+        id: 3,
+        name: '成都小组',
+        slug: 'chengdu',
+        city: '成都',
+        description: '成都地区的小组，山水风光优美',
+        coverImageUrl: '',
+        joinPolicy: 'APPROVAL_REQUIRED',
+        memberCount: 32,
+        maxMembers: 60
+      }
+    ];
+    
+    this.setData({
+      groups: mockGroups,
+      groupsHasMore: false
+    });
+    console.log('Loaded mock groups:', mockGroups.length);
+  },
+
+  onGroupTap(e) {
+    const id = e.currentTarget.dataset.id;
+    wx.navigateTo({ url: `/pages/groups/group-detail?id=${id}` });
+  },
+
+  onCreateGroup() {
+    if (!this.data.groupsEnabled) {
+      wx.showToast({ title: '小组功能已关闭', icon: 'none' });
+      return;
+    }
+    wx.navigateTo({ url: '/pages/groups/group-create' });
+  },
+
+  // 真实帖子加载
+  // 生成朋友圈风格的点赞文案，带角色（若有）
+  formatLikeDisplay(likers = []) {
+    if (!likers || likers.length === 0) return '';
+    const roleLabel = (r) => {
+      if (!r) return '';
+      const x = String(r).toUpperCase();
+      if (x === 'LEADER') return '舵主';
+      if (x === 'MODERATOR') return '管理员';
+      if (x === 'MEMBER') return '成员';
+      return r;
+    };
+    const displayNames = likers.map(l => {
+      const name = (l && (l.mountainName || l.name || l.nickname || '')).trim();
+      const role = l && (l.role || l.groupRole || l.userRole || l.membershipRole || '');
+      if (name) {
+        const rl = roleLabel(role);
+        return rl ? `${name}（${rl}）` : name;
+      }
+      return null;
+    }).filter(Boolean).slice(0, 3);
+    const total = likers.length;
+    if (displayNames.length === 0) return '';
+    if (total <= 3) return `${displayNames.join('，')}觉得很赞`;
+    return `${displayNames.join('，')}等${total}人觉得很赞`;
+  },
+
+  async loadPosts(reset = false) {
+    if (this.data.loading) return;
+    this.setData({ loading: true });
+    try {
+      const page = reset ? 0 : this.data.page - 1;
+      const res = await api.posts.getList({ page, size: this.data.pageSize });
+      console.log('Posts API response:', res);
+      if (res && res.code === 200) {
+        const responseData = res.data || {};
+        const newPosts = responseData.content || responseData.items || [];
+        // 处理帖子基础数据
+        newPosts.forEach(post => {
+          // 图片解析
+          if (post.imageUrls) {
+            try {
+              const imageUrls = typeof post.imageUrls === 'string' ? JSON.parse(post.imageUrls) : post.imageUrls;
+              post.images = Array.isArray(imageUrls) ? imageUrls : [];
+            } catch (err) {
+              console.error('解析图片URLs失败:', post.imageUrls, err);
               post.images = [];
             }
-
-            // 添加图片网格样式类
-            if (post.images.length === 2) {
-              post.gridClass = 'two-images';
-            } else if (post.images.length === 3) {
-              post.gridClass = 'three-images';
-            } else {
-              post.gridClass = '';
-            }
-            
-            // 格式化时间
-            post.timeAgo = this.formatTime(post.createdAt);
-          });
-
-          // 装饰点赞用户信息并渲染
-          this.decoratePostsWithLikers(newPosts).then((decorated) => {
-            this.setData({
-              posts: reset ? decorated : [...this.data.posts, ...decorated],
-              hasMore: newPosts.length === this.data.pageSize,
-              page: reset ? 2 : this.data.page + 1,
-              loading: false,
-              refreshing: false
+          } else {
+            post.images = [];
+          }
+          // 简易瀑布流分列（保留原比例、不裁剪）
+          if (post.images.length > 1) {
+            const left = [];
+            const right = [];
+            post.images.forEach((url, idx) => {
+              if (idx % 2 === 0) left.push(url); else right.push(url);
             });
-
-            if (reset) {
-              wx.stopPullDownRefresh();
-            }
-          }).catch(err => {
-            console.error('获取点赞用户失败:', err);
-            // 即使失败也渲染基本帖子
-            this.setData({
-              posts: reset ? newPosts : [...this.data.posts, ...newPosts],
-              hasMore: newPosts.length === this.data.pageSize,
-              page: reset ? 2 : this.data.page + 1,
-              loading: false,
-              refreshing: false
-            });
-          });
-        }
-      },
-      fail: (err) => {
-        console.error('加载帖子失败:', err);
-        wx.showToast({
-          title: '加载失败',
-          icon: 'error'
+            post.waterfall = { left, right };
+          } else {
+            post.waterfall = null;
+          }
+          // 兼容旧样式字段（不再使用）
+          post.gridClass = '';
+          // 时间
+          post.timeAgo = this.formatTime(post.createdAt || post.created_at);
+          // 兜底点赞相关初始值，避免 NaN/undefined
+          post.likeCount = typeof post.likeCount === 'number' ? post.likeCount : 0;
+          post.isLiked = !!post.isLiked;
+          post.likeDisplay = post.likeDisplay || '';
         });
-        this.setData({ 
+
+        const baseIndex = reset ? 0 : this.data.posts.length;
+        const updatedPosts = reset ? newPosts : [...this.data.posts, ...newPosts];
+        // 先渲染基础内容
+        this.setData({
+          posts: updatedPosts,
+          hasMore: newPosts.length === this.data.pageSize,
+          page: reset ? 2 : this.data.page + 1,
           loading: false,
-          refreshing: false 
+          refreshing: false
         });
+        // 异步获取点赞用户并更新展示文案（不阻塞列表）
+        this.prefetchLikers(baseIndex, newPosts);
+      } else {
+        console.log('Posts API error:', res);
+        this.setData({ loading: false, refreshing: false });
+        wx.showToast({ title: '加载帖子失败', icon: 'none' });
       }
-    });
+    } catch (err) {
+      console.error('加载帖子失败:', err);
+      this.setData({ loading: false, refreshing: false });
+      wx.showToast({ title: '网络错误，加载帖子失败', icon: 'none' });
+    }
   },
 
-  // 刷新帖子
-  refreshPosts() {
-    this.setData({ refreshing: true });
-    this.loadPosts(true);
-  },
-
-  // 发布帖子
   publishPost() {
     wx.navigateTo({
       url: '/pages/post/post'
     });
   },
 
-  // 点赞
   toggleLike(e) {
     const postId = e.currentTarget.dataset.id;
     const index = e.currentTarget.dataset.index;
-    const token = app.globalData.token || wx.getStorageSync('token');
+    console.log('Toggle like for post:', postId);
+    const posts = (this.data.posts || []).slice();
+    if (!posts[index]) return;
 
-    if (!token) {
-      wx.showToast({ title: '请先登录', icon: 'none' });
-      return;
-    }
+    // 记录原始状态
+    const originalIsLiked = !!posts[index].isLiked;
+    const originalCount = Number(posts[index].likeCount || 0);
 
-    wx.request({
-      url: `${app.globalData.baseUrl}/posts/${postId}/like`,
-      method: 'POST',
-      header: {
-        'Authorization': `Bearer ${token}`
-      },
-      success: (res) => {
-        if (res.statusCode === 200 && res.data.code === 200) {
-          const isLiked = res.data.data;
-          const posts = this.data.posts;
-          
-          if (isLiked) {
-            posts[index].likeCount++;
-            posts[index].isLiked = true;
-            // 将当前用户加入点赞列表
-            const me = app.globalData.userInfo || {};
-            if (!posts[index].likers) posts[index].likers = [];
-            const exists = posts[index].likers.find(l => l.userId === me.id);
-            if (!exists && me.id) {
-              posts[index].likers.unshift({ userId: me.id, mountainName: me.mountainName || me.name || '匿名' });
-            }
-          } else {
-            posts[index].likeCount--;
-            posts[index].isLiked = false;
-            // 将当前用户从点赞列表移除
-            const me = app.globalData.userInfo || {};
-            if (posts[index].likers && me.id) {
-              posts[index].likers = posts[index].likers.filter(l => l.userId !== me.id);
-            }
-          }
-          // 更新展示文案
-          posts[index].likeDisplay = this.formatLikeDisplay(posts[index].likers || []);
-          this.setData({ posts });
-        }
-      },
-      fail: (err) => {
-        console.error('点赞失败:', err);
+    // 乐观更新UI
+    const nextIsLiked = !originalIsLiked;
+    const nextCount = Math.max(0, originalCount + (nextIsLiked ? 1 : -1));
+    posts[index].isLiked = nextIsLiked;
+    posts[index].likeCount = nextCount;
+    this.setData({ posts });
+
+    // 调用后端切换点赞
+    api.post(`/posts/${postId}/like`).then(res => {
+      if (!res || res.code !== 200) throw new Error(res && res.message || '点赞失败');
+
+      // 以服务端为准校正 isLiked（后端返回的是当前是否已点赞）
+      const serverIsLiked = !!res.data;
+      if (serverIsLiked !== nextIsLiked) {
+        const corrected = Math.max(0, originalCount + (serverIsLiked ? 1 : -1));
+        this.setData({
+          [`posts[${index}].isLiked`]: serverIsLiked,
+          [`posts[${index}].likeCount`]: corrected
+        });
       }
+
+      // 刷新该帖子的点赞展示与数量
+      return api.get(`/posts/${postId}/likers`).then(r2 => {
+        if (r2 && r2.code === 200) {
+          const likers = r2.data || [];
+          const likeDisplay = this.formatLikeDisplay(likers);
+          this.setData({
+            [`posts[${index}].likeDisplay`]: likeDisplay,
+            [`posts[${index}].likeCount`]: likers.length
+          });
+        }
+      });
+    }).catch(err => {
+      console.error('切换点赞失败:', err);
+      // 回滚UI
+      this.setData({
+        [`posts[${index}].isLiked`]: originalIsLiked,
+        [`posts[${index}].likeCount`]: originalCount
+      });
+      wx.showToast({ title: '操作失败', icon: 'none' });
     });
   },
 
-  // 查看评论
   viewComments(e) {
     const postId = e.currentTarget.dataset.id;
     wx.navigateTo({
@@ -190,7 +369,6 @@ Page({
     });
   },
 
-  // 查看用户详情
   viewUserDetail(e) {
     const userId = e.currentTarget.dataset.userId;
     if (userId) {
@@ -200,18 +378,14 @@ Page({
     }
   },
 
-  // 预览图片
   previewImage(e) {
     const current = e.currentTarget.dataset.url;
-    const urls = e.currentTarget.dataset.urls;
-    
-    wx.previewImage({
-      current: current,
-      urls: urls
-    });
+    const index = e.currentTarget.dataset.index;
+    const posts = this.data.posts || [];
+    const urls = (posts && posts[index] && Array.isArray(posts[index].images)) ? posts[index].images : [current];
+    wx.previewImage({ current, urls });
   },
 
-  // 格式化时间
   formatTime(dateString) {
     const now = new Date();
     const postTime = new Date(dateString);
@@ -234,98 +408,32 @@ Page({
     }
   },
 
-  // 转换相对URL为完整URL
-  convertToFullUrls(urls) {
-    if (!Array.isArray(urls)) return [];
-    
-    console.log('转换前的URLs:', urls);
-    const convertedUrls = urls.map(url => {
-      if (url && url.startsWith('/api/files/')) {
-        // 尝试多种URL格式以解决真机调试问题
-        let fullUrl;
-        
-        // 统一使用app.globalData.baseUrl，去掉/api后缀
-        fullUrl = `${app.globalData.baseUrl.replace('/api', '')}${url}`;
-        
-        console.log('转换URL:', url, '->', fullUrl);
-        return fullUrl;
+  onShow() {
+    console.log('Community page shown');
+    this.loadPosts(true);
+    // 若创建成功返回，主动刷新小组列表
+    try {
+      const need = wx.getStorageSync('groupsNeedRefresh');
+      if (need) {
+        try { wx.removeStorageSync('groupsNeedRefresh'); } catch (e) {}
+        this.setData({ groupsPage: 0, groups: [], groupsHasMore: true });
+        this.loadGroups();
       }
-      return url;
-    }).filter(url => url && url.trim() !== '' && url !== 'null');
-    console.log('转换后的URLs:', convertedUrls);
-    return convertedUrls;
+    } catch (e) {}
   },
 
-  // 批量获取帖子点赞用户并装饰帖子
-  decoratePostsWithLikers(posts) {
-    return new Promise((resolve, reject) => {
-      if (!posts || posts.length === 0) return resolve([]);
-      const ids = posts.map(p => p.id).join(',');
-      wx.request({
-        url: `${app.globalData.baseUrl}/posts/likers`,
-        method: 'GET',
-        data: { ids },
-        success: (res) => {
-          if (res.statusCode === 200 && res.data.code === 200) {
-            const map = res.data.data || {};
-            const me = app.globalData.userInfo || {};
-            const decorated = posts.map(p => {
-              const likers = map[p.id] || [];
-              p.likers = likers;
-              p.likeCount = Array.isArray(likers) ? likers.length : (p.likeCount || 0);
-              p.likeDisplay = this.formatLikeDisplay(likers);
-              p.isLiked = !!(me && me.id && likers.some(l => l.userId === me.id));
-              return p;
-            });
-            resolve(decorated);
-          } else {
-            reject(new Error(res.data.message || '接口返回错误'));
-          }
-        },
-        fail: reject
-      });
-    });
+  onPullDownRefresh() {
+    this.setData({ refreshing: true });
+    this.loadPosts(true);
+    setTimeout(() => {
+      this.setData({ refreshing: false });
+      wx.stopPullDownRefresh();
+    }, 1000);
   },
 
-  // 生成朋友圈风格的点赞展示文案
-  formatLikeDisplay(likers) {
-    if (!likers || likers.length === 0) return '';
-    const names = likers
-      .map(l => l && (l.mountainName || '').trim())
-      .filter(n => n && n !== '')
-      .slice(0, 3);
-    const total = likers.length;
-    if (total <= 3) {
-      return `${names.join('，')}觉得很赞`;
+  onReachBottom() {
+    if (this.data.hasMore && !this.data.loading) {
+      this.loadPosts(false);
     }
-    return `${names.join('，')}等${total}人觉得很赞`;
-  },
-
-  // 图片加载成功回调
-  onImageLoad(e) {
-    console.log('图片加载成功:', e.detail);
-  },
-
-  // 图片加载失败回调
-  onImageError(e) {
-    console.error('图片加载失败:', e.detail);
-    const { src } = e.detail;
-    console.error('失败的图片URL:', src);
-    
-    // 测试网络连接
-    wx.request({
-      url: app.globalData.baseUrl + '/test',
-      success: (res) => {
-        console.log('网络连接正常:', res);
-      },
-      fail: (err) => {
-        console.error('网络连接失败:', err);
-        wx.showModal({
-          title: '网络问题',
-          content: '无法连接到服务器，请检查网络连接或确保手机和电脑在同一WiFi网络下',
-          showCancel: false
-        });
-      }
-    });
   }
-})
+});

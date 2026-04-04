@@ -1,0 +1,22 @@
+<view class="container" style="padding:12px;">
+  <view class="header" style="margin-bottom:12px;">
+    <text class="title" style="font-size:18px;font-weight:600;color:#222;">我的小组</text>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}" style="text-align:center;color:#888;padding:24px 0;">加载中...</view>
+
+  <block wx:if="{{!loading}}">
+    <block wx:if="{{groups.length > 0}}">
+      <view class="group-item" wx:for="{{groups}}" wx:key="id" bindtap="onGroupTap" data-id="{{item.id}}" style="display:flex;align-items:center;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.06);margin-bottom:12px;">
+        <image class="cover" src="{{item.coverImageUrl || '/images/default-group.png'}}" mode="aspectFill" style="width:88px;height:66px;flex-shrink:0;background:#f0f0f0;" />
+        <view class="info" style="flex:1;padding:10px 12px;">
+          <text class="name" style="font-size:16px;color:#1a1a1a;">{{item.name}}</text>
+          <text class="city" style="margin-top:4px;font-size:12px;color:#8a8a8a;">{{item.city || ''}}</text>
+        </view>
+      </view>
+    </block>
+    <view class="empty" wx:else style="text-align:center;color:#888;padding:24px 0;">
+      <text>尚未加入任何小组</text>
+    </view>
+  </block>
+</view>

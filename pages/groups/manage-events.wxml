@@ -1,0 +1,48 @@
+<view class="container">
+  <!-- 顶部操作栏 -->
+  <view class="header">
+    <button class="btn primary" bindtap="onCreateEvent">创建活动</button>
+    <picker mode="selector" range="{{statusOptions}}" bindchange="onStatusFilterChange">
+      <view class="picker">
+        <text>状态: {{statusFilter}}</text>
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+  </view>
+
+  <!-- 活动列表 -->
+  <view class="event-list">
+    <view class="event-card" wx:for="{{events}}" wx:key="id" bindtap="onEventTap" data-id="{{item.id}}">
+      <view class="card-header">
+        <text class="title">{{item.title}}</text>
+        <text class="status {{item.status}}">{{item.status==='DRAFT'?'草稿':item.status==='PUBLISHED'?'已发布':item.status==='CANCELED'?'已取消':item.status}}</text>
+      </view>
+      <view class="info-row">
+        <text class="label">时间</text>
+        <text class="value">{{item.startTimeFmt}} - {{item.endTimeFmt}}</text>
+      </view>
+      <view class="info-row">
+        <text class="label">地点</text>
+        <text class="value">{{item.location}}</text>
+      </view>
+      <view class="info-row">
+        <text class="label">名额</text>
+        <text class="value">{{item.capacity||'不限'}}人</text>
+      </view>
+      <view class="info-row" wx:if="{{item.signupStartTime}}">
+        <text class="label">报名时间</text>
+        <text class="value">{{item.signupStartTimeFmt}} - {{item.signupEndTimeFmt||'无截止'}}</text>
+      </view>
+      <view class="actions">
+        <button class="btn small secondary" catchtap="onEditEvent" data-id="{{item.id}}">编辑</button>
+        <button class="btn small secondary" catchtap="onManageSignups" data-id="{{item.id}}">报名管理</button>
+        <button class="btn small primary" wx:if="{{item.status==='DRAFT'}}" catchtap="onPublishEvent" data-id="{{item.id}}">发布</button>
+        <button class="btn small danger" wx:if="{{item.status!=='CANCELED'}}" catchtap="onCancelEvent" data-id="{{item.id}}">取消</button>
+      </view>
+    </view>
+    <view class="loading" wx:if="{{loading}}">加载中...</view>
+    <view class="empty" wx:if="{{events.length===0 && !loading}}">
+      <text>暂无活动</text>
+    </view>
+  </view>
+</view>

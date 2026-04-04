@@ -1,0 +1,75 @@
+<view class="container" wx:if="{{group}}">
+  <!-- 头部封面 -->
+  <view class="header">
+    <image class="cover" src="{{group.coverImageUrlView || group.coverImageUrl || '/images/default-group.png'}}" mode="aspectFill" />
+    <view class="header-overlay">
+      <text class="name">{{group.name}}</text>
+      <text class="city">{{group.city}}</text>
+      <view class="my-membership" wx:if="{{myMembership}}">
+        <text class="badge {{myMembership.status}}">{{myMembership.status==='APPROVED'?'已加入':myMembership.status==='PENDING'?'已加入':myMembership.status}}</text>
+        <text class="role" wx:if="{{myMembership.role}}">{{myMembership.role==='LEADER'?'舵主':myMembership.role==='MODERATOR'?'管理员':''}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 操作区 -->
+  <view class="actions">
+    <block wx:if="{{!myMembership}}">
+      <button class="btn primary" bindtap="onJoinGroup" disabled="{{!groupsEnabled}}">{{groupsEnabled?'加入小组':'功能关闭'}}</button>
+    </block>
+    <block wx:if="{{myMembership && myMembership.status==='APPROVED'}}">
+      <button class="btn secondary" bindtap="onLeaveGroup">退出小组</button>
+    </block>
+    <block wx:if="{{isLeader}}">
+      <button class="btn secondary" bindtap="onManageEvents">管理活动</button>
+      <button class="btn secondary" bindtap="onManageMembers">管理成员</button>
+      <button class="btn secondary" bindtap="onEditGroup">编辑小组</button>
+      <button class="btn secondary" bindtap="onTransferLeader">转移舵主</button>
+      <button class="btn danger" bindtap="onDeleteGroup">删除小组</button>
+    </block>
+  </view>
+
+  <!-- 简介 -->
+  <view class="section">
+    <text class="section-title">简介</text>
+    <text class="desc">{{group.description || '暂无简介'}}</text>
+  </view>
+
+  <!-- 标签页 -->
+  <view class="tabs">
+    <view class="tab {{activeTab===0?'active':''}}" bindtap="switchTab" data-index="0">活动</view>
+    <view class="tab {{activeTab===1?'active':''}}" bindtap="switchTab" data-index="1">成员</view>
+  </view>
+
+  <!-- 活动列表 -->
+  <view class="tab-content" wx:if="{{activeTab===0}}">
+    <view class="event-card" wx:for="{{events}}" wx:key="id" bindtap="onEventTap" data-id="{{item.id}}">
+      <text class="event-title">{{item.title}}</text>
+      <text class="event-time">{{item.startTimeFmt}}</text>
+      <text class="event-location">{{item.location}}</text>
+      <view class="event-meta">
+        <text class="status">{{item.phaseLabel || '已发布'}}</text>
+        <text class="capacity">{{item.capacity||'不限'}}人</text>
+      </view>
+    </view>
+    <view class="loading" wx:if="{{eventsLoading}}">加载中...</view>
+    <view class="empty" wx:if="{{events.length===0 && !eventsLoading}}">
+      <text>暂无活动</text>
+    </view>
+  </view>
+
+  <!-- 成员列表 -->
+  <view class="tab-content" wx:if="{{activeTab===1}}">
+    <view class="member-item" wx:for="{{members}}" wx:key="id" bindtap="onMemberTap" data-userid="{{item.user && item.user.id}}">
+      <image class="avatar" src="{{item.user.avatarUrl || '/images/default-avatar.png'}}" mode="aspectFill" />
+      <view class="member-info">
+        <text class="nickname">{{item.user.name || item.user.mountainName || '匿名'}}</text>
+        <text class="role">{{item.role==='LEADER'?'舵主':item.role==='MODERATOR'?'管理员':'成员'}}</text>
+      </view>
+    </view>
+    <view class="loading" wx:if="{{membersLoading}}">加载中...</view>
+    <view class="empty" wx:if="{{members.length===0 && !membersLoading}}">
+      <text>暂无成员</text>
+    </view>
+  </view>
+</view>

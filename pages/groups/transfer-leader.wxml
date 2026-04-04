@@ -1,0 +1,38 @@
+<view class="container" wx:if="{{group}}">
+  <view class="header">
+    <text class="title">转移舵主</text>
+    <text class="subtitle">{{group.name}}</text>
+  </view>
+
+  <view class="notice">
+    <text class="notice-title">请注意</text>
+    <text class="notice-text">• 转移后你将自动成为普通成员</text>
+    <text class="notice-text">• 新舵主将拥有全部管理权限</text>
+    <text class="notice-text">• 请选择一位已通过的小组成员</text>
+  </view>
+
+  <view class="member-list">
+    <view class="member-card" wx:for="{{members}}" wx:key="id" bindtap="onSelectMember" data-id="{{item.id}}">
+      <view class="member-header" bindtap="onUserTap" data-user-id="{{item.user.id}}" catchtap="">
+        <image class="avatar" src="{{item.user.avatarUrl || '/images/default-avatar.png'}}" mode="aspectFill" />
+        <view class="member-info">
+          <text class="nickname">{{item.user.name || item.user.mountainName || '匿名'}}</text>
+          <text class="role">{{item.role==='LEADER'?'舵主':'成员'}}</text>
+        </view>
+      </view>
+      <view class="action">
+        <text class="action-text">选择</text>
+      </view>
+    </view>
+    <view class="loading" wx:if="{{loading}}">加载中...</view>
+    <view class="empty" wx:if="{{members.length===0 && !loading}}">
+      <text>暂无可转移的成员</text>
+    </view>
+  </view>
+
+  <view class="submitting-mask" wx:if="{{submitting}}">
+    <view class="submitting-content">
+      <text>转移中...</text>
+    </view>
+  </view>
+</view>

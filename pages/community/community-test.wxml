@@ -1,0 +1,4 @@
+<view style="padding: 20px;">
+  <text>社区测试页面</text>
+  <text>{{message}}</text>
+</view>

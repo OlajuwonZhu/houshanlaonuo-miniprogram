@@ -1,0 +1,93 @@
+<view class="dynamic-form">
+  <view class="form-item" wx:for="{{fields}}" wx:key="key">
+    <text class="label">{{item.label}}</text>
+    
+    <!-- 文本输入 -->
+    <block wx:if="{{item.type === 'text' || item.type === 'email' || item.type === 'tel'}}">
+      <input 
+        class="input" 
+        type="{{item.type}}" 
+        placeholder="{{item.placeholder || ''}}" 
+        data-field="{{item.key}}" 
+        value="{{formData[item.key]}}" 
+        bindinput="onInputChange" />
+    </block>
+    
+    <!-- 数字输入 -->
+    <block wx:elif="{{item.type === 'number'}}">
+      <input 
+        class="input" 
+        type="number" 
+        placeholder="{{item.placeholder || ''}}" 
+        data-field="{{item.key}}" 
+        value="{{formData[item.key]}}" 
+        bindinput="onInputChange" />
+    </block>
+    
+    <!-- 多行文本 -->
+    <block wx:elif="{{item.type === 'textarea'}}">
+      <textarea 
+        class="textarea" 
+        placeholder="{{item.placeholder || ''}}" 
+        data-field="{{item.key}}" 
+        value="{{formData[item.key]}}" 
+        bindinput="onInputChange" />
+    </block>
+    
+    <!-- 开关 -->
+    <block wx:elif="{{item.type === 'switch'}}">
+      <view class="switch-row">
+        <text class="switch-desc">{{item.description || ''}}</text>
+        <switch 
+          checked="{{formData[item.key]}}" 
+          data-field="{{item.key}}" 
+          bindchange="onSwitchChange" />
+      </view>
+    </block>
+    
+    <!-- 选择器 -->
+    <block wx:elif="{{item.type === 'select'}}">
+      <picker 
+        mode="selector" 
+        range="{{item.options}}" 
+        data-field="{{item.key}}" 
+        bindchange="onPickerChange">
+        <view class="picker">
+          <text>{{formData[item.key] || ('请选择' + item.label)}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </block>
+    
+    <!-- 日期选择 -->
+    <block wx:elif="{{item.type === 'date'}}">
+      <picker 
+        mode="date" 
+        data-field="{{item.key}}" 
+        value="{{formData[item.key]}}" 
+        bindchange="onDateChange">
+        <view class="picker">
+          <text>{{formData[item.key] || ('请选择' + item.label)}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </block>
+    
+    <!-- 时间选择 -->
+    <block wx:elif="{{item.type === 'time'}}">
+      <picker 
+        mode="time" 
+        data-field="{{item.key}}" 
+        value="{{formData[item.key]}}" 
+        bindchange="onDateChange">
+        <view class="picker">
+          <text>{{formData[item.key] || ('请选择' + item.label)}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </block>
+    
+    <!-- 帮助文本 -->
+    <text class="help" wx:if="{{item.help}}">{{item.help}}</text>
+  </view>
+</view>

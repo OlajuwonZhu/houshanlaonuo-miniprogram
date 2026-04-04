@@ -6,6 +6,8 @@ Page({
     userInfo: null,
     myPostsCount: 0,
     myCommentsCount: 0,
+    myGroupsCount: 0,
+    myEventsCount: 0,
     isLoggedIn: false,
     isProfileComplete: false,
     viewingUserId: null, // 正在查看的用户ID
@@ -173,12 +175,44 @@ Page({
             myPostsCount: res.data.data.postCount || 0,
             myCommentsCount: res.data.data.commentCount || 0
           });
+          this.loadMyGroupsCount();
+          this.loadMyEventsCount();
         }
       },
       fail: (error) => {
         console.error('加载用户统计失败:', error);
       }
     });
+  },
+
+  async loadMyGroupsCount() {
+    try {
+      const params = { my: 'joined', page: 0, size: 1 };
+      const res = await api.get('/groups', params);
+      if (res && res.code === 200) {
+        const d = res.data || {};
+        const total = (typeof d.total === 'number') ? d.total : (typeof d.totalElements === 'number' ? d.totalElements : ((d.items || d.content || []).length || 0));
+        this.setData({ myGroupsCount: total });
+      }
+    } catch (e) {
+      console.error('加载我的小组数量失败:', e);
+    }
+  },
+
+  async loadMyEventsCount() {
+    try {
+      const resAll = await api.events.listMySignups({ page: 0, size: 1 });
+      const dAll = (resAll && resAll.code === 200) ? (resAll.data || {}) : {};
+      const totalAll = (typeof dAll.total === 'number') ? dAll.total : (typeof dAll.totalElements === 'number' ? dAll.totalElements : ((dAll.items || dAll.content || []).length || 0));
+      const resCanceled = await api.events.listMySignups({ status: 'CANCELED', page: 0, size: 1 });
+      const dCanceled = (resCanceled && resCanceled.code === 200) ? (resCanceled.data || {}) : {};
+      const totalCanceled = (typeof dCanceled.total === 'number') ? dCanceled.total : (typeof dCanceled.totalElements === 'number' ? dCanceled.totalElements : ((dCanceled.items || dCanceled.content || []).length || 0));
+
+      const activeCount = Math.max(0, (totalAll || 0) - (totalCanceled || 0));
+      this.setData({ myEventsCount: activeCount });
+    } catch (e) {
+      console.error('加载我的活动数量失败:', e);
+    }
   },
 
   async handleLogin() {
@@ -296,6 +330,18 @@ Page({
     });
   },
 
+  viewMyGroups() {
+    wx.navigateTo({
+      url: '/pages/my-groups/my-groups'
+    });
+  },
+
+  viewMyEvents() {
+    wx.navigateTo({
+      url: '/pages/my-events/my-events'
+    });
+  },
+
   changePassword() {
     wx.showModal({
       title: '功能开发中',
@@ -325,6 +371,8 @@ Page({
             userInfo: null,
             myPostsCount: 0,
             myCommentsCount: 0,
+            myGroupsCount: 0,
+            myEventsCount: 0,
             isLoggedIn: false,
             isProfileComplete: false
           });

@@ -1,78 +1,130 @@
 <view class="community-container">
-  <!-- 顶部发布按钮 -->
-  <view class="publish-bar">
-    <view class="publish-btn" bindtap="publishPost">
-      <text class="publish-icon">✏️</text>
-      <text class="publish-text">分享你的精彩时刻...</text>
-    </view>
+  <!-- 顶部标签切换 -->
+  <view class="tabs">
+    <view class="tab {{activeTab===0?'active':''}}" bindtap="switchTab" data-index="0">广场</view>
+    <view class="tab {{activeTab===1?'active':''}}" bindtap="switchTab" data-index="1">小组</view>
   </view>
 
-  <!-- 帖子列表 -->
-  <view class="posts-container">
-    <view class="post-item" wx:for="{{posts}}" wx:key="id" wx:for-index="index">
-      <!-- 用户信息 -->
-      <view class="post-header">
-        <image class="avatar" 
-               src="{{item.user.avatarUrl || '/images/default-avatar.png'}}" 
-               mode="aspectFill"
-               bindtap="viewUserDetail"
-               data-user-id="{{item.user.id}}"></image>
-        <view class="user-info" bindtap="viewUserDetail" data-user-id="{{item.user.id}}">
-          <text class="nickname">{{item.user.name || item.user.mountainName || '匿名用户'}}</text>
-          <text class="mountain-name" wx:if="{{item.user.mountainName && item.user.name}}">{{item.user.mountainName}}</text>
-          <text class="time">{{item.timeAgo}}</text>
-        </view>
+  <!-- 小组模块 -->
+  <view class="groups-section" wx:if="{{activeTab===1}}">
+    <view class="search-filter">
+      <view class="search-bar">
+        <input class="search-input" placeholder="搜索小组名称" value="{{searchKeyword}}" bindinput="onSearchInput" />
       </view>
-
-      <!-- 帖子内容 -->
-      <view class="post-content">
-        <text class="content-text">{{item.content}}</text>
-      </view>
-
-      <!-- 图片网格 -->
-      <view class="images-grid {{item.gridClass}}" wx:if="{{item.images && item.images.length > 0}}">
-        <view class="image-item" 
-              wx:for="{{item.images}}" 
-              wx:for-item="imageUrl" 
-              wx:key="*this"
-              wx:if="{{index < 9}}">
-          <image src="{{imageUrl}}" 
-                 mode="aspectFill" 
-                 bindtap="previewImage"
-                 data-url="{{imageUrl}}"
-                 data-urls="{{item.images}}"
-                 data-post-index="{{index}}"
-                 data-image-index="{{index}}"
-                 lazy-load="{{false}}"
-                 binderror="onImageError"
-                 bindload="onImageLoad"
-                 show-menu-by-longpress="{{false}}"
-                 webp="{{false}}"></image>
-          <view class="more-images" wx:if="{{index === 8 && item.images.length > 9}}">
-            <text>+{{item.images.length - 9}}</text>
+      <scroll-view scroll-x class="city-chips">
+        <view class="chip {{cityFilter===item?'active':''}}" wx:for="{{cities}}" wx:key="*this" bindtap="onCityFilter" data-city="{{item}}">{{item}}</view>
+      </scroll-view>
+    </view>
+    <view class="group-list">
+      <view class="group-card" wx:for="{{groups}}" wx:key="id" bindtap="onGroupTap" data-id="{{item.id}}">
+        <image class="cover" src="{{item.coverImageUrl || '/images/default-group.png'}}" mode="aspectFill" />
+        <view class="info">
+          <text class="name">{{item.name}}</text>
+          <text class="city">{{item.city}}</text>
+          <text class="desc">{{item.description}}</text>
+          <view class="meta">
+            <text class="join-policy">{{item.joinPolicy==='CLOSED'?'关闭':'开放'}}</text>
+            <text class="member-count">{{item.memberCount || 0}}人</text>
           </view>
         </view>
       </view>
-
-      <!-- 点赞用户展示 -->
-      <view class="likers" wx:if="{{item.likers && item.likers.length > 0}}">
-        <text class="like-icon">❤️</text>
-        <text class="like-text">{{item.likeDisplay}}</text>
+      <view class="loading" wx:if="{{groupsLoading}}">加载中...</view>
+      <view class="empty" wx:if="{{groups.length===0 && !groupsLoading}}">
+        <text>暂无小组</text>
       </view>
+    </view>
+    <!-- 创建小组按钮（管理员可见） -->
+    <view class="fab" wx:if="{{groupsEnabled}}" bindtap="onCreateGroup">
+      <text class="fab-icon">+</text>
+    </view>
+  </view>
 
-      <!-- 互动按钮 -->
-      <view class="post-actions">
-        <view class="action-btn" bindtap="toggleLike" data-id="{{item.id}}" data-index="{{index}}">
-          <text class="action-icon {{item.isLiked ? 'liked' : ''}}">❤️</text>
-          <text class="action-text">{{item.likeCount || 0}}</text>
+  <!-- 社区帖子模块 -->
+  <view class="posts-section" wx:if="{{activeTab===0}}">
+    <!-- 顶部发布按钮 -->
+    <view class="publish-bar">
+      <view class="publish-btn" bindtap="publishPost">
+        <text class="publish-icon">✏️</text>
+        <text class="publish-text">分享你的精彩时刻...</text>
+      </view>
+    </view>
+
+    <!-- 帖子列表 -->
+    <view class="posts-container">
+      <view class="post-item" wx:for="{{posts}}" wx:key="id" wx:for-index="index">
+        <!-- 用户信息 -->
+        <view class="post-header">
+          <image class="avatar" 
+                 src="{{item.user.avatarUrl || '/images/default-avatar.png'}}" 
+                 mode="aspectFill"
+                 bindtap="viewUserDetail"
+                 data-user-id="{{item.user.id}}"></image>
+          <view class="user-info" bindtap="viewUserDetail" data-user-id="{{item.user.id}}">
+            <text class="nickname">{{item.user.name || '匿名用户'}}</text>
+            <text class="time">{{item.timeAgo}}</text>
+          </view>
         </view>
-        <view class="action-btn" bindtap="viewComments" data-id="{{item.id}}">
-          <text class="action-icon">💬</text>
-          <text class="action-text">{{item.commentCount || 0}}</text>
+
+        <!-- 帖子内容 -->
+        <view class="post-content">
+          <text class="content-text">{{item.content}}</text>
+          <block wx:if="{{item.images && item.images.length === 1}}">
+            <view style="margin-top:8px;border-radius:8px;overflow:hidden;max-height:520px;background:#f8f8f8;">
+              <image src="{{item.images[0]}}"
+                     mode="widthFix"
+                     style="width:100%;display:block;"
+                     bindtap="previewImage"
+                     data-url="{{item.images[0]}}"
+                     data-index="{{index}}" />
+            </view>
+          </block>
+          <block wx:elif="{{item.images && item.images.length > 1}}">
+            <view class="waterfall" style="display:flex;gap:8px;margin-top:8px;">
+              <view class="col" style="flex:1;display:flex;flex-direction:column;gap:8px;">
+                <image wx:for="{{item.waterfall && item.waterfall.left || []}}"
+                       wx:key="*this"
+                       wx:for-item="imgL"
+                       src="{{imgL}}"
+                       mode="widthFix"
+                       style="width:100%;border-radius:6px;display:block;background:#f8f8f8;"
+                       bindtap="previewImage"
+                       data-url="{{imgL}}"
+                       data-index="{{index}}" />
+              </view>
+              <view class="col" style="flex:1;display:flex;flex-direction:column;gap:8px;">
+                <image wx:for="{{item.waterfall && item.waterfall.right || []}}"
+                       wx:key="*this"
+                       wx:for-item="imgR"
+                       src="{{imgR}}"
+                       mode="widthFix"
+                       style="width:100%;border-radius:6px;display:block;background:#f8f8f8;"
+                       bindtap="previewImage"
+                       data-url="{{imgR}}"
+                       data-index="{{index}}" />
+              </view>
+            </view>
+          </block>
         </view>
-        <view class="action-btn">
-          <text class="action-icon">📤</text>
-          <text class="action-text">分享</text>
+
+        <!-- 点赞用户展示 -->
+        <view class="likers" wx:if="{{item.likeDisplay}}">
+          <text>❤️ {{item.likeDisplay}}</text>
+        </view>
+
+        <!-- 互动按钮 -->
+        <view class="post-actions">
+          <view class="action-btn" bindtap="toggleLike" data-id="{{item.id}}" data-index="{{index}}">
+            <text class="action-icon {{item.isLiked ? 'liked' : ''}}">❤️</text>
+            <text class="action-text">{{item.likeCount || 0}}</text>
+          </view>
+          <view class="action-btn" bindtap="viewComments" data-id="{{item.id}}">
+            <text class="action-icon">💬</text>
+            <text class="action-text">{{item.commentCount || 0}}</text>
+          </view>
+          <view class="action-btn">
+            <text class="action-icon">📤</text>
+            <text class="action-text">分享</text>
+          </view>
         </view>
       </view>
     </view>
@@ -80,11 +132,6 @@
     <!-- 加载状态 -->
     <view class="loading-container" wx:if="{{loading}}">
       <text class="loading-text">加载中...</text>
-    </view>
-
-    <!-- 没有更多数据 -->
-    <view class="no-more" wx:if="{{!hasMore && posts.length > 0}}">
-      <text>没有更多内容了</text>
     </view>
 
     <!-- 空状态 -->

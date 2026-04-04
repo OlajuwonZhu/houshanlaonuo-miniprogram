@@ -55,6 +55,24 @@
   <view class="card" wx:if="{{isLoggedIn && !isViewingOther}}">
     <text class="title">我的活动</text>
     
+    <view class="list-item" bindtap="viewMyGroups">
+      <view class="list-item-icon">👥</view>
+      <view class="list-item-content">
+        <view class="list-item-title">我的小组</view>
+        <view class="list-item-desc">查看我加入的小组</view>
+      </view>
+      <text class="text-muted">{{myGroupsCount}}</text>
+    </view>
+
+    <view class="list-item" bindtap="viewMyEvents">
+      <view class="list-item-icon">📅</view>
+      <view class="list-item-content">
+        <view class="list-item-title">我的活动</view>
+        <view class="list-item-desc">查看我报名的活动</view>
+      </view>
+      <text class="text-muted">{{myEventsCount}}</text>
+    </view>
+
     <view class="list-item" bindtap="viewMyPosts">
       <view class="list-item-icon">📝</view>
       <view class="list-item-content">

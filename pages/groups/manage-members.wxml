@@ -1,0 +1,38 @@
+<view class="container">
+  <!-- 顶部筛选 -->
+  <view class="header">
+    <picker mode="selector" range="{{statusOptions}}" bindchange="onStatusFilterChange">
+      <view class="picker">
+        <text>成员状态：已通过</text>
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+  </view>
+
+  <!-- 成员列表 -->
+  <view class="member-list">
+    <view class="member-card" wx:for="{{members}}" wx:key="id">
+      <view class="member-header" bindtap="onUserTap" data-user-id="{{item.user.id}}">
+        <image class="avatar" src="{{item.user.avatarUrl || '/images/default-avatar.png'}}" mode="aspectFill" />
+        <view class="member-info">
+          <text class="nickname">{{item.user.name || item.user.mountainName || '匿名'}}</text>
+          <text class="role">{{item.role==='LEADER'?'舵主':item.role==='MODERATOR'?'管理员':'成员'}}</text>
+          <text class="time">{{item.appliedAt || item.joinedAt}}</text>
+        </view>
+      </view>
+      <view class="actions">
+        <!-- 已通过成员 -->
+        <block wx:if="{{statusFilter==='APPROVED'}}">
+          <button class="btn small secondary" bindtap="onPromote" data-id="{{item.id}}" data-index="{{index}}" wx:if="{{item.role==='MEMBER'}}">升为管理员</button>
+          <button class="btn small secondary" bindtap="onDemote" data-id="{{item.id}}" data-index="{{index}}" wx:if="{{item.role==='MODERATOR'}}">降为成员</button>
+          <button class="btn small secondary" bindtap="onTransferLeader" data-id="{{item.id}}" data-index="{{index}}" wx:if="{{item.role!=='LEADER'}}">转移舵主</button>
+          <button class="btn small danger" bindtap="onRemove" data-id="{{item.id}}" data-index="{{index}}">移除</button>
+        </block>
+      </view>
+    </view>
+    <view class="loading" wx:if="{{loading}}">加载中...</view>
+    <view class="empty" wx:if="{{members.length===0 && !loading}}">
+      <text>暂无成员</text>
+    </view>
+  </view>
+</view>

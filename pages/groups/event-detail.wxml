@@ -1,0 +1,107 @@
+<view class="container" wx:if="{{event}}">
+  <!-- 活动封面 -->
+  <view class="header">
+    <image class="cover" src="{{event.coverImageUrl || '/images/default-event.png'}}" mode="aspectFill" />
+    <view class="header-overlay">
+      <text class="title">{{event.title}}</text>
+      <text class="status {{event.status}}">{{event.status==='PUBLISHED'?'已发布':event.status==='DRAFT'?'草稿':event.status}}</text>
+    </view>
+  </view>
+
+  <!-- 基本信息 -->
+  <view class="section">
+    <text class="section-title">活动信息</text>
+    <view class="info-row">
+      <text class="label">时间</text>
+      <text class="value">{{event.startTimeFmt}} - {{event.endTimeFmt}}</text>
+    </view>
+    <view class="info-row">
+      <text class="label">地点</text>
+      <text class="value">{{event.location}}</text>
+    </view>
+    <view class="info-row">
+      <text class="label">名额</text>
+      <text class="value">{{event.capacity||'不限'}}人</text>
+    </view>
+    <view class="info-row" wx:if="{{event.signupStartTime}}">
+      <text class="label">报名时间</text>
+      <text class="value">{{event.signupStartTimeFmt}} - {{event.signupEndTimeFmt||'无截止'}}</text>
+    </view>
+    <view class="info-row">
+      <text class="label">报名要求</text>
+      <text class="value">直接通过 {{event.waitlistEnabled?'支持候补':'无候补'}}</text>
+    </view>
+  </view>
+
+  <!-- 描述 -->
+  <view class="section">
+    <text class="section-title">活动描述</text>
+    <text class="desc">{{event.description || '暂无描述'}}</text>
+  </view>
+
+  <!-- 报名名单（点击加载） -->
+  <view class="section">
+    <text class="section-title">报名名单</text>
+    <view class="loading" wx:if="{{signupsLoading}}">加载中...</view>
+    <view wx:if="{{signups.length>0}}">
+      <view class="signup-item" wx:for="{{signups}}" wx:key="id" bindtap="onSignupUserTap" data-userid="{{item.user.id}}">
+        <image class="avatar" src="{{item.user.avatarUrl || '/images/default-avatar.png'}}" mode="aspectFill" />
+        <view class="info">
+          <text class="name">{{item.user.mountainName || ''}}{{item.user.mountainName ? '-' : ''}}{{item.user.name || ''}}</text>
+          <text class="status {{item.status}}">{{item.status==='APPROVED'?'已报名':item.status==='PENDING'?'已报名':item.status==='WAITLISTED'?'候补':item.status==='CANCELED'?'已取消':item.status==='REJECTED'?'已拒绝':item.status==='CHECKED_IN'?'已签到':item.status}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="empty" wx:if="{{!signupsLoading && signups.length===0}}">
+      <text>暂无报名</text>
+    </view>
+  </view>
+
+  <!-- 我的报名状态 -->
+  <view class="section" wx:if="{{mySignup}}">
+    <text class="section-title">我的报名</text>
+    <view class="my-signup">
+      <text class="status {{mySignup.status}}">{{mySignup.status==='APPROVED'?'已报名':mySignup.status==='PENDING'?'已报名':mySignup.status==='WAITLISTED'?'候补':mySignup.status==='CANCELED'?'已取消':mySignup.status}}</text>
+      <text class="time">报名时间：{{mySignup.signupAtFmt}}</text>
+      <button class="btn secondary" wx:if="{{mySignup.status==='APPROVED' || mySignup.status==='PENDING' || mySignup.status==='WAITLISTED'}}" bindtap="onCancelSignup">取消报名</button>
+      <button class="btn primary" wx:if="{{(mySignup.status==='CANCELED' || mySignup.status==='REJECTED') && event.status==='PUBLISHED' && canSignup}}" bindtap="onSignupTap">重新报名</button>
+    </view>
+  </view>
+
+  <!-- 报名按钮 -->
+  <view class="actions" wx:if="{{!mySignup && event.status==='PUBLISHED'}}">
+    <button class="btn primary" bindtap="onSignupTap" disabled="{{!signupsEnabled || !canSignup}}">{{(signupsEnabled && canSignup)?'立即报名':'报名关闭'}}</button>
+  </view>
+
+  <!-- 管理操作 -->
+  <view class="actions" wx:if="{{isLeader}}">
+    <button class="btn secondary" bindtap="onManageSignups">管理报名</button>
+    <button class="btn secondary" bindtap="onEditEvent">编辑活动</button>
+    <button class="btn secondary" wx:if="{{event.status==='DRAFT'}}" bindtap="onPublishEvent">发布活动</button>
+    <button class="btn danger" wx:if="{{event.status!=='CANCELED'}}" bindtap="onCancelEvent">取消活动</button>
+  </view>
+
+  <!-- 报名弹窗 -->
+  <view class="modal-mask" wx:if="{{showSignupForm}}" bindtap="onCloseSignupForm">
+    <view class="modal-content" catchtap="">
+      <view class="modal-header">
+        <text class="modal-title">报名信息</text>
+        <text class="modal-close" bindtap="onCloseSignupForm">×</text>
+      </view>
+      <view class="modal-body">
+        <view class="form-item">
+          <text class="form-label">补充信息（可选）</text>
+          <textarea class="form-textarea" placeholder="请输入补充信息" value="{{answers}}" bindinput="onAnswersInput" />
+        </view>
+        <view class="form-item">
+          <text class="form-label">备注（可选）</text>
+          <textarea class="form-textarea" placeholder="请输入备注" value="{{note}}" bindinput="onNoteInput" />
+        </view>
+      </view>
+      <view class="modal-footer">
+        <button class="btn secondary" bindtap="onCloseSignupForm">取消</button>
+        <button class="btn primary" bindtap="onSubmitSignup">提交报名</button>
+      </view>
+    </view>
+  </view>
+</view>

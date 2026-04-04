@@ -1,0 +1,116 @@
+.container {
+  background: #f8f8f8;
+  min-height: 100vh;
+}
+
+.header {
+  background: #fff;
+  padding: 40rpx 30rpx;
+  margin-bottom: 20rpx;
+  text-align: center;
+}
+.title {
+  font-size: 36rpx;
+  font-weight: bold;
+  color: #333;
+  display: block;
+  margin-bottom: 8rpx;
+}
+.subtitle {
+  font-size: 28rpx;
+  color: #666;
+}
+
+.notice {
+  background: #fff3e0;
+  margin: 0 30rpx 20rpx;
+  padding: 30rpx;
+  border-radius: 16rpx;
+}
+.notice-title {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #f57c00;
+  display: block;
+  margin-bottom: 16rpx;
+}
+.notice-text {
+  font-size: 26rpx;
+  color: #666;
+  display: block;
+  margin-bottom: 8rpx;
+  line-height: 1.5;
+}
+
+.member-list {
+  padding: 0 30rpx;
+}
+.member-card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  display: flex;
+  align-items: center;
+}
+.member-header {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 40rpx;
+  margin-right: 24rpx;
+  background: #eee;
+}
+.member-info {
+  flex: 1;
+}
+.nickname {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #333;
+  display: block;
+  margin-bottom: 8rpx;
+}
+.role {
+  font-size: 26rpx;
+  color: #2E8B57;
+}
+.action {
+  padding-left: 20rpx;
+}
+.action-text {
+  font-size: 28rpx;
+  color: #2E8B57;
+  font-weight: bold;
+}
+
+.loading, .empty {
+  text-align: center;
+  padding: 40rpx;
+  color: #999;
+  font-size: 28rpx;
+}
+
+.submitting-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+.submitting-content {
+  background: #fff;
+  padding: 40rpx 60rpx;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  color: #333;
+}

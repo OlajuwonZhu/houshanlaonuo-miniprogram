@@ -1,0 +1,71 @@
+<view class="container">
+  <!-- 顶部标签切换 -->
+  <view class="tabs">
+    <view class="tab {{activeTab===0?'active':''}}" bindtap="switchTab" data-index="0">广场</view>
+    <view class="tab {{activeTab===1?'active':''}}" bindtap="switchTab" data-index="1">小组</view>
+  </view>
+
+  <!-- 搜索与筛选 -->
+  <view class="search-filter" wx:if="{{activeTab===0}}">
+    <view class="search-bar">
+      <input class="search-input" placeholder="搜索小组名称" value="{{searchKeyword}}" bindinput="onSearchInput" />
+    </view>
+    <scroll-view scroll-x class="city-chips">
+      <view class="chip {{cityFilter===item?'active':''}}" wx:for="{{cities}}" wx:key="*this" bindtap="onCityFilter" data-city="{{item}}">{{item}}</view>
+    </scroll-view>
+  </view>
+
+  <!-- 小组列表 -->
+  <view class="group-list" wx:if="{{activeTab===0}}">
+    <view class="group-card" wx:for="{{groups}}" wx:key="id" bindtap="onGroupTap" data-id="{{item.id}}">
+      <image class="cover" src="{{item.coverImageUrl || '/images/default-group.png'}}" mode="aspectFill" />
+      <view class="info">
+        <text class="name">{{item.name}}</text>
+        <text class="city">{{item.city}}</text>
+        <text class="desc">{{item.description}}</text>
+        <view class="meta">
+          <text class="join-policy">{{item.joinPolicy==='CLOSED'?'关闭':'开放'}}</text>
+          <text class="member-count">{{item.memberCount || 0}}人</text>
+        </view>
+        <view class="my-membership" wx:if="{{item.myMembership}}">
+          <text class="badge {{item.myMembership.status}}">{{item.myMembership.status==='APPROVED'?'已加入':item.myMembership.status==='PENDING'?'已加入':item.myMembership.status}}</text>
+          <text class="role" wx:if="{{item.myMembership.role}}">{{item.myMembership.role==='LEADER'?'舵主':item.myMembership.role==='MODERATOR'?'管理员':''}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="loading" wx:if="{{loading}}">加载中...</view>
+    <view class="no-more" wx:if="{{!hasMore && groups.length>0}}">没有更多了</view>
+    <view class="empty" wx:if="{{groups.length===0 && !loading}}">
+      <text>暂无小组</text>
+    </view>
+  </view>
+
+  <!-- 我的小组 -->
+  <view class="my-groups" wx:if="{{activeTab===1}}">
+    <view class="group-card" wx:for="{{myGroups}}" wx:key="id" bindtap="onGroupTap" data-id="{{item.id}}">
+      <image class="cover" src="{{item.coverImageUrl || '/images/default-group.png'}}" mode="aspectFill" />
+      <view class="info">
+        <text class="name">{{item.name}}</text>
+        <text class="city">{{item.city}}</text>
+        <text class="desc">{{item.description}}</text>
+        <view class="meta">
+          <text class="join-policy">{{item.joinPolicy==='CLOSED'?'关闭':'开放'}}</text>
+          <text class="member-count">{{item.memberCount || 0}}人</text>
+        </view>
+        <view class="my-membership">
+          <text class="badge {{item.myMembership.status}}">{{item.myMembership.status==='APPROVED'?'已加入':item.myMembership.status==='PENDING'?'已加入':item.myMembership.status}}</text>
+          <text class="role" wx:if="{{item.myMembership.role}}">{{item.myMembership.role==='LEADER'?'舵主':item.myMembership.role==='MODERATOR'?'管理员':''}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="loading" wx:if="{{loading}}">加载中...</view>
+    <view class="empty" wx:if="{{myGroups.length===0 && !loading}}">
+      <text>还没有加入任何小组</text>
+    </view>
+  </view>
+
+  <!-- 创建小组按钮（管理员可见） -->
+  <view class="fab" wx:if="{{groupsEnabled}}" bindtap="onCreateGroup">
+    <text class="fab-icon">+</text>
+  </view>
+</view>

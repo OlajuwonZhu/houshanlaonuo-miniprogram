@@ -1,0 +1,40 @@
+<view class="container" wx:if="{{event}}">
+  <!-- 活动信息头 -->
+  <view class="event-header">
+    <text class="title">{{event.title}}</text>
+    <text class="subtitle">{{event.startTime}} · {{event.location}}</text>
+  </view>
+
+  <!-- 顶部筛选 -->
+  <view class="header">
+    <picker mode="selector" range="{{statusOptions}}" bindchange="onStatusFilterChange">
+      <view class="picker">
+        <text>状态: {{statusFilter}}</text>
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+  </view>
+
+  <!-- 报名列表 -->
+  <view class="signup-list">
+    <view class="signup-card" wx:for="{{signups}}" wx:key="id">
+      <view class="signup-header" bindtap="onUserTap" data-user-id="{{item.user.id}}">
+        <image class="avatar" src="{{item.user.avatarUrl || '/images/default-avatar.png'}}" mode="aspectFill" />
+        <view class="signup-info">
+          <text class="nickname">{{item.user.name || item.user.mountainName || '匿名'}}</text>
+          <text class="status {{item.status}}">{{item.status==='PENDING'?'已报名':item.status==='APPROVED'?'已通过':item.status==='WAITLISTED'?'候补':item.status==='CANCELED'?'已取消':item.status==='REJECTED'?'已拒绝':item.status}}</text>
+          <text class="time">报名时间：{{item.signupAt}}</text>
+          <text class="answers" wx:if="{{item.answers}}">备注：{{item.answers}}</text>
+        </view>
+      </view>
+      <view class="actions">
+        <button class="btn small secondary" bindtap="onCheckIn" data-id="{{item.id}}" data-index="{{index}}" wx:if="{{item.status==='APPROVED'}}">签到</button>
+        <button class="btn small danger" bindtap="onCancel" data-id="{{item.id}}" data-index="{{index}}" wx:if="{{item.status!=='CANCELED'}}">取消</button>
+      </view>
+    </view>
+    <view class="loading" wx:if="{{loading}}">加载中...</view>
+    <view class="empty" wx:if="{{signups.length===0 && !loading}}">
+      <text>暂无报名</text>
+    </view>
+  </view>
+</view>
